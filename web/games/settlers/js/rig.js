@@ -14,7 +14,8 @@
 //   createRig(o)     the state: two views (eagle's eye, tilted), gestures, turns and glides
 //                    o (another game's board; Game of Farms uses it): whole(state) -> { dist,
 //                    focus } the view of the whole board, near(state) the closest zoom, pan
-//                    how far the middle may move, clear how low the camera may come
+//                    how far the middle may move, clear how low the camera may come,
+//                    slide: the board is never turned by hand, one finger or two slide it
 // On a TV everyone looks from the same side, so there "down" is always the bottom edge and a
 // turn does the opposite: it leaves the lean alone and turns the board (setTv, turnTo).
 //
@@ -103,7 +104,7 @@
   }
 
   function createRig(o = {}) {
-    const s = { tilted: false, edge: 0, spin: 0, focus: [0, 0], dist: EAGLE_FAR, tilt: TILT, turns: true, scale: 1, tv: false, base: 0, w: 1600, h: 1000 };
+    const s = { tilted: false, edge: 0, spin: 0, focus: [0, 0], dist: EAGLE_FAR, tilt: TILT, turns: !o.slide, scale: 1, tv: false, base: 0, w: 1600, h: 1000 };
     let glide = null; // { from, at, ms }
 
     // how close and how far each view can zoom
@@ -286,7 +287,7 @@
       if (s.turns) orbit(dx, dy, x, y); else pan(x - dx, y - dy, x, y, now);
     }
     function two(x0, y0, x, y, scale, now) {
-      if (s.turns) pan(x0, y0, x, y, now);
+      if (s.turns || o.slide) pan(x0, y0, x, y, now);
       if (scale !== 1) zoom(scale, x, y, now);
     }
 

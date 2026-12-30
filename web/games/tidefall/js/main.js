@@ -20,7 +20,7 @@ const FAST = Math.max(1, +(new URLSearchParams(location.search).get('fast')) || 
 // what this screen remembers
 const recall = (k) => { try { return localStorage.getItem(`hpp-tidefall-${k}`); } catch (e) { return null; } };
 const remember = (k, v) => { try { if (v === null) localStorage.removeItem(`hpp-tidefall-${k}`); else localStorage.setItem(`hpp-tidefall-${k}`, v); } catch (e) { /* private mode */ } };
-let tv = recall('screen') === 'tv', turns = recall('rotation') !== 'off', fine = recall('graphics') !== 'low';
+let tv = recall('screen') === 'tv', fine = recall('graphics') !== 'low';
 
 // ---- the stage ---------------------------------------------------------------------------
 const sfx = createSfx();
@@ -32,7 +32,7 @@ const looks = () => { world.sea.material = fine ? ocean.material : plain; world.
 looks();
 world.onFrame((t) => ocean.frame(t, T && T.g ? T.g.level / 12 : 0));
 const island = createIsland(world, { fx, sfx, ocean, fast: FAST });
-const camera = createCamera(world, island, { onTap });
+const camera = createCamera(world, island, { onTap, rig: window.RIG.createRig({ slide: true }) });
 camera.setScale(1.1); // (room for the name tags above and below)
 world.setScale(1.1);
 
@@ -377,13 +377,9 @@ function setTv(on) {
   T.refresh();
 }
 setTv(tv);
-camera.setTurns(turns);
 PACK.bar(document.body, { music: 'settings', rules: $('rules'), settings: [{ title: 'Tidefall', toggles: [{
   label: 'Playing on', choices: ['Tablet', 'TV'], value: tv ? 'TV' : 'Tablet',
   set(v) { remember('screen', v.toLowerCase()); setTv(v === 'TV'); },
-}, {
-  label: 'Board rotation', on: turns,
-  set(on) { turns = on; remember('rotation', on ? 'on' : 'off'); camera.setTurns(on); },
 }, {
   label: 'Graphics quality', choices: ['High', 'Low'], value: fine ? 'High' : 'Low',
   set(v) { fine = v === 'High'; remember('graphics', fine ? 'high' : 'low'); looks(); },

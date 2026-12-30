@@ -3,7 +3,7 @@
 // one thing after another.
 //
 //   build(g)                 lay out a game as it stands
-//   flood(cell) shore(cell) sink(cell)        a tile turns over, or goes under
+//   flood(cell) shore(cell) sink(cell)        water comes over a tile, drains off, or takes it
 //   walk(seat, cell, how) lift(seats, cell) claim(kind, seat) escape(seats)
 //   glow(list) ghosts(list)  where something can go, and what's laid out there
 import * as THREE from '../../../settlers/js/vendor/three.module.min.js';
@@ -30,6 +30,20 @@ function plate(half, r) {
   return s;
 }
 function frame(half, w) { const s = plate(half, 0.16); s.holes.push(new THREE.Path(plate(half - w, 0.13).getPoints(8))); return new THREE.ShapeGeometry(s, 8).rotateX(-Math.PI / 2); }
+
+// the flooded picture lies over the dry one and comes through in soft patches, from the rim
+// inward, as `water` goes from 0 to 1
+function soak(m, water) {
+  m.transparent = true; m.depthWrite = false;
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uWater = water;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSoak;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSoak = position.xz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSoak;\nuniform float uWater;').replace('#include <map_fragment>', `#include <map_fragment>
+      float inside = 1.0 - max(abs(vSoak.x), abs(vSoak.y)) / 0.66;
+      float patchy = 0.5 + 0.25 * sin(vSoak.x * 7.0 + sin(vSoak.y * 5.0) * 1.4) + 0.25 * sin(vSoak.y * 8.0 + sin(vSoak.x * 6.0 + 1.0) * 1.6);
+      diffuseColor.a *= smoothstep(0.0, 0.6, uWater * 1.6 - (inside * 0.6 + patchy * 0.4));`);
+  };
+}
 
 export function createIsland(world, { fx, sfx, ocean, fast = 1 }) {
   const root = new THREE.Group();
@@ -83,18 +97,19 @@ export function createIsland(world, { fx, sfx, ocean, fast = 1 }) {
   function build(g) {
     clear();
     tiles = g.cells.map((c, i) => {
-      const spin = new THREE.Group(), group = new THREE.Group();   // group turns over, spin faces the players
+      const spin = new THREE.Group(), group = new THREE.Group();   // group rises and sinks, spin faces the players
       const base = new THREE.Mesh(slab, rock);
       base.castShadow = base.receiveShadow = true;
       const own = [0, 1].map((k) => new THREE.MeshStandardMaterial({ color: k ? '#2c6d8f' : '#cdb98e', roughness: k ? 0.3 : 0.75 }));
       const dry = new THREE.Mesh(top, own[0]), wet = new THREE.Mesh(top, own[1]);
-      dry.position.y = THICK / 2 + 0.002; wet.position.y = -THICK / 2 - 0.002; wet.rotation.x = Math.PI;
+      dry.position.y = THICK / 2 + 0.002; wet.position.y = THICK / 2 + 0.006;
+      const water = { value: c.st === 'dry' ? 0 : 1 };
+      soak(own[1], water); wet.visible = c.st !== 'dry'; wet.renderOrder = 1;
       dry.receiveShadow = wet.receiveShadow = true;
       group.add(base, dry, wet); spin.add(group);
       spin.position.copy(cellPos(i)); spin.rotation.y = yaw;
       root.add(spin);
-      const T = { spin, group, own, st: c.st, tile: c.tile, busy: false };
-      if (c.st !== 'dry') group.rotation.x = Math.PI;
+      const T = { spin, group, own, wet, water, st: c.st, tile: c.tile, busy: false };
       group.position.y = c.st === 'dry' ? DRY : WET;
       if (c.st === 'gone') spin.visible = false;
       else faces(c.tile).then((pair) => { // (its picture, as soon as it's there)
@@ -151,22 +166,15 @@ export function createIsland(world, { fx, sfx, ocean, fast = 1 }) {
   }
 
   // ---- tiles ------------------------------------------------------------------------------------
-  async function turn(cell, to) {
-    const T = tiles[cell], from = T.group.rotation.x, y0 = T.group.position.y, y1 = to === 'dry' ? DRY : WET;
-    T.busy = true;
-    await run(720, (a) => {
-      T.group.rotation.x = from + Math.PI * ease(a);
-      T.group.position.y = y0 + (y1 - y0) * a + Math.sin(a * Math.PI) * 0.78;
-      riders(cell, Math.sin(a * Math.PI) * 0.75);
-    });
-    T.group.rotation.x = to === 'dry' ? 0 : Math.PI;
-    T.group.position.y = y1; T.st = to; T.busy = false;
-    splash(cell, 12, to === 'dry' ? 0.6 : 1);
+  async function soaked(cell, to) {
+    const T = tiles[cell], w0 = T.water.value, w1 = to === 'dry' ? 0 : 1, y0 = T.group.position.y, y1 = to === 'dry' ? DRY : WET;
+    T.busy = true; T.wet.visible = true;
+    splash(cell, 10, 0.5);
+    await run(1100, (a) => { T.water.value = w0 + (w1 - w0) * a; T.group.position.y = y0 + (y1 - y0) * ease(a); });
+    T.wet.visible = to !== 'dry'; T.st = to; T.busy = false;
   }
-  // whoever stands on a turning tile hops over it
-  function riders(cell, up) { for (const p of pawns) if (p.at === cell && !p.busy) p.o.position.y = Math.max(TOP.dry, up + TOP.dry + 0.12); }
-  const flood = (cell) => { sfx.play('ship'); return turn(cell, 'flood'); };
-  const shore = (cells) => { sfx.play('build'); return Promise.all(cells.map((c) => turn(c, 'dry'))); };
+  const flood = (cell) => { sfx.play('ship'); return soaked(cell, 'flood'); };
+  const shore = (cells) => { sfx.play('build'); return Promise.all(cells.map((c) => soaked(c, 'dry'))); };
   async function sink(cell) {
     const T = tiles[cell], g = T.group;
     T.busy = true;
@@ -175,7 +183,7 @@ export function createIsland(world, { fx, sfx, ocean, fast = 1 }) {
     let bubbled = 0;
     await run(1900, (a) => {
       const k = Math.pow(a, 1.7);
-      g.position.y = WET - k * 1.5; g.rotation.x = Math.PI + k * 0.55; g.rotation.z = Math.sin(a * 9) * 0.05 + k * 0.4;
+      g.position.y = WET - k * 1.5; g.rotation.x = k * 0.55; g.rotation.z = Math.sin(a * 9) * 0.05 + k * 0.4;
       if (a * 14 > bubbled) { bubbled++; const c = cellPos(cell); fx.puff(V(c.x + (Math.random() - 0.5), 0, c.z + (Math.random() - 0.5)), { color: '#e8f8ff', vy: 0.25, life: 1, from: 0.05, to: 0.22, alpha: 0.7 }); }
       for (const p of pawns) if (p.at === cell && !p.busy) p.o.position.y = Math.max(-0.22, g.position.y + THICK / 2);
     });
@@ -314,7 +322,7 @@ export function createIsland(world, { fx, sfx, ocean, fast = 1 }) {
 
   // the board exactly as a game says, for anything an animation was cut short on
   function sync(g) {
-    g.cells.forEach((c, i) => { const T = tiles[i]; if (T.busy || T.st === c.st) return; T.st = c.st; T.group.rotation.set(c.st === 'dry' ? 0 : Math.PI, 0, 0); T.spin.visible = c.st !== 'gone'; coast(); });
+    g.cells.forEach((c, i) => { const T = tiles[i]; if (T.busy || T.st === c.st) return; T.st = c.st; T.group.rotation.set(0, 0, 0); T.water.value = c.st === 'dry' ? 0 : 1; T.wet.visible = c.st !== 'dry'; T.spin.visible = c.st !== 'gone'; coast(); });
     g.pos.forEach((c, s) => { pawns[s].at = c; });
     seatPawns(true);
   }
