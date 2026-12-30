@@ -107,7 +107,7 @@
 
   function renderGame(st) {
     const you = st.you, me = st.players[you], hand = st.hands[you], mine = st.turn === you && !st.over;
-    document.body.style.setProperty('--me', me.color);
+    document.body.style.setProperty('--me', ROLES[st.roles[st.you]].trim || me.color);
     document.body.classList.toggle('my-turn', mine);
     $('me-dot').style.background = me.color;
     $('me-name').textContent = me.name;
@@ -170,7 +170,7 @@
   function people(st, list, o) {
     return `<div class="people">${list.map((i) => {
       const p = st.players[i], h = st.hands[i], tag = o.act ? 'button' : 'div', kinds = [...KINDS, 'lift', 'wall'].filter((k) => h.includes(k));
-      return `<${tag} class="person" style="--p:${p.color}" ${o.act ? `data-${o.act}="${i}" aria-pressed="${!!(o.on && o.on.includes(i))}"` : ''}><img src="${pic(st.roles[i])}" alt=""><span><b>${esc(p.name)}</b> <small style="display:inline">${ROLES[st.roles[i]].name}</small></span><span class="where">${place(st.on[i], st.wet[i])}</span>${o.act === 'lift' ? '' : `<span class="cards">${kinds.map((k) => CARDS.mini(k, count(h, k))).join('') || '<small>No cards</small>'}</span>`}</${tag}>`;
+      return `<${tag} class="person" style="--p:${ROLES[st.roles[i]].trim || p.color}" ${o.act ? `data-${o.act}="${i}" aria-pressed="${!!(o.on && o.on.includes(i))}"` : ''}><img src="${pic(st.roles[i])}" alt=""><span><b>${esc(p.name)}</b> <small style="display:inline">${ROLES[st.roles[i]].name}</small></span><span class="where">${place(st.on[i], st.wet[i])}</span>${o.act === 'lift' ? '' : `<span class="cards">${kinds.map((k) => CARDS.mini(k, count(h, k))).join('') || '<small>No cards</small>'}</span>`}</${tag}>`;
     }).join('')}</div>`;
   }
 

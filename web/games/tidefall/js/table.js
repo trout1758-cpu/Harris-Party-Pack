@@ -13,7 +13,7 @@
   const R = root.RULES || require('./rules.js');
   const CPU = root.CPU || require('./cpu.js');
   const EDGES = root.EDGES || require('../../settlers/js/edges.js');
-  const COLORS = ['#e8802a', '#8f66e6', '#4e9a4a', '#1fb5ad'];
+  const COLORS = ['#3f9a45', '#2f74dd', '#d23b36', '#f2c42c'];
   const CPU_NAMES = ['Coral', 'Finn', 'Marina', 'Skipper'];
   const AWAY = 12000;   // a phone gone this long has its turn played for it
   const THINK = 900;    // a CPU's pause before each move

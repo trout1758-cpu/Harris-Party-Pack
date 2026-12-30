@@ -22,13 +22,15 @@
   const beside = (ways) => CELLS.map(([x, y]) => ways.map(([dx, dy]) => at(x + dx, y + dy)).filter((c) => c >= 0));
   const NEXT = beside(SIDES), ROUND = beside(SIDES.concat(CORNERS));
 
+  // color: the pawn; trim: outlines in its place where the color itself wouldn't show;
+  // ring: a line round its foot, so that black shows on dark tiles and white on pale ones
   const ROLES = {
-    explorer: { name: 'Explorer', color: '#e8802a', text: 'Moves and shores up diagonally as well as straight.' },
-    pilot: { name: 'Pilot', color: '#8f66e6', text: 'Once each turn, flies to any tile on the island for 1 action.' },
-    engineer: { name: 'Engineer', color: '#4e9a4a', text: 'Shores up 2 tiles for 1 action.' },
-    messenger: { name: 'Messenger', color: '#d0413f', text: 'Gives treasure cards to any player, wherever they are.' },
-    navigator: { name: 'Navigator', color: '#f2c230', text: 'Guides another player up to 2 tiles for 1 action.' },
-    diver: { name: 'Diver', color: '#1fb5ad', text: 'Swims through any number of flooded or sunken tiles for 1 action, and comes up on a tile.' },
+    explorer: { name: 'Explorer', color: '#3f9a45', text: 'Moves and shores up diagonally as well as straight.' },
+    pilot: { name: 'Pilot', color: '#f2c42c', text: 'Once each turn, flies to any tile on the island for 1 action.' },
+    engineer: { name: 'Engineer', color: '#d23b36', text: 'Shores up 2 tiles for 1 action.' },
+    messenger: { name: 'Messenger', color: '#f4f2ec', ring: '#1d2733', text: 'Gives treasure cards to any player, wherever they are.' },
+    navigator: { name: 'Navigator', color: '#2f74dd', text: 'Guides another player up to 2 tiles for 1 action.' },
+    diver: { name: 'Diver', color: '#24272d', trim: '#a3afc0', ring: '#e3ebf5', text: 'Swims through any number of flooded or sunken tiles for 1 action, and comes up on a tile.' },
   };
   const LEVELS = ['Calm', 'Choppy', 'Stormy', 'Hurricane'];  // where the gauge starts: 0, 1, 2 or 3
   const GAUGE = [2, 2, 3, 3, 3, 4, 4, 5, 5];                  // cards turned at each level; past the last, the island is lost

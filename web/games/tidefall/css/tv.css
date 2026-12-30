@@ -33,3 +33,4 @@ body.tv #gauge { width: 15vw; height: 15vw; max-width: 270px; max-height: 270px;
 .seat-tag.game .stats.hand { flex-basis: 100%; gap: 7px; min-height: 40px; }
 .anchor.aside .seat-tag.game .stats.hand { flex-wrap: wrap; row-gap: 9px; }
 .played.beside { left: 292px; bottom: 24px; }
+.seat-tag .dot { background: var(--dot, var(--seat)); box-shadow: 0 0 0 2px #ffffff59; }
