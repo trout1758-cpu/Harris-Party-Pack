@@ -47,7 +47,8 @@ export async function faces(tile) {
       x.globalCompositeOperation = 'source-over';
     }
     // the rim
-    const rim = t.treasure ? TREASURES[t.treasure].color : t.pad ? '#e0632c' : t.start ? window.RULES.ROLES[t.start].color : '#8d8371';
+    const role = t.start && window.RULES.ROLES[t.start];
+    const rim = t.treasure ? TREASURES[t.treasure].color : t.pad ? '#e0632c' : role ? (wet && role.trim) || role.color : '#8d8371';
     x.lineWidth = 26; x.strokeStyle = wet ? '#0f4a6b' : '#e9dcc0'; rounded(x, 8, 8, SIZE - 16, SIZE - 16, 56); x.stroke();
     x.lineWidth = 9; x.strokeStyle = rim; rounded(x, 25, 25, SIZE - 50, SIZE - 50, 42); x.stroke();
     // the name
@@ -57,11 +58,12 @@ export async function faces(tile) {
     rounded(x, 24, SIZE - 114, SIZE - 48, 90, [0, 0, 40, 40]); x.fillStyle = wet ? '#0b3550ee' : '#2a2118e6'; x.fill();
     x.fillStyle = wet ? '#c9efff' : '#fff3d8'; x.fillText(t.name, SIZE / 2, SIZE - 67);
     // the signs
-    const put = (im, cx, cy) => {
-      x.beginPath(); x.arc(cx, cy, SIGN / 2, 0, 7); x.fillStyle = wet ? '#123f5a' : '#fbf1d9'; x.fill(); x.lineWidth = 8; x.strokeStyle = rim; x.stroke();
+    const put = (im, cx, cy, back = wet ? '#123f5a' : '#fbf1d9') => {
+      x.beginPath(); x.arc(cx, cy, SIGN / 2, 0, 7); x.fillStyle = back; x.fill(); x.lineWidth = 8; x.strokeStyle = rim; x.stroke();
       x.save(); if (wet) x.globalAlpha = 0.85; x.drawImage(im, cx - SIGN * 0.4, cy - SIGN * 0.4, SIGN * 0.8, SIGN * 0.8); x.restore();
     };
-    if (sign) put(sign, SIZE - 112, 112);
+    // (a white pawn on dark, a black one on light)
+    if (sign) put(sign, SIZE - 112, 112, t.start === 'messenger' ? '#123f5a' : t.start === 'diver' ? (wet ? '#a9cede' : '#fbf1d9') : undefined);
     if (also) put(also, 112, 112);
     return c;
   });

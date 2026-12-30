@@ -59,7 +59,9 @@ T = TABLE.create({
 });
 const remote = createRemote({ table: () => T, island: () => (island.ready ? island : null), camera, moved: () => schedule(), send });
 const nameOf = (seat) => (T.seats[seat] ? T.seats[seat].name : 'Someone');
-const colorOf = (seat) => (T.seats[seat] ? T.seats[seat].color : '#ffcf6b');
+// outlines and glows round a seat: its color, or the lighter trim a black pawn needs to be seen
+const trimOf = (seat) => (T.g && T.phase !== 'lobby' && T.g.roles[seat] && RULES.ROLES[T.g.roles[seat]].trim) || T.seats[seat].color;
+const colorOf = (seat) => (T.seats[seat] ? trimOf(seat) : '#ffcf6b');
 const edgeOf = (seat) => { const s = T.spread()[seat]; return s && !tv ? s.edge : 0; };
 // who the board faces: whoever has to do something now
 const focus = () => (!shown ? 0 : shown.swim.length ? shown.swim[0] : shown.turn);
@@ -240,7 +242,7 @@ function draw() {
   $('lobby').classList.toggle('hidden', T.phase !== 'lobby' || asking);
   drawGauge();
   if (!playing) { drawLobby(); return; }
-  const list = T.seats.map((p, seat) => ({ seat, name: p.name, color: p.color, edge: p.edge, pos: p.pos, cpu: p.cpu, auto: T.robot(seat) && !p.cpu, online: p.cpu || p.online }));
+  const list = T.seats.map((p, seat) => ({ seat, name: p.name, color: trimOf(seat), dot: p.color, edge: p.edge, pos: p.pos, cpu: p.cpu, auto: T.robot(seat) && !p.cpu, online: p.cpu || p.online }));
   overlay.seats(list, { mode: 'game', tv, active: focus() });
   camera.setEdge(edgeOf(focus()));
   // what's being laid out: the latest to choose last, so theirs shows on top

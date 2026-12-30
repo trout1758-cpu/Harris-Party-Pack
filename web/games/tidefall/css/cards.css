@@ -17,3 +17,5 @@
 .mc { position: relative; display: inline-grid; place-items: center; width: 27px; height: 36px; border-radius: 6px; background: var(--c); box-shadow: inset 0 0 0 1.5px #fbf1d9cc; }
 .mc img { width: 23px; height: 23px; object-fit: contain; }
 .mc b { position: absolute; right: -6px; top: -7px; min-width: 17px; height: 17px; border-radius: 9px; background: #fbf1d9; color: #2a2118; font: 800 12px/17px Rubik, sans-serif; text-align: center; }
+/* the black pawn, on dark screens */
+img[src*="diver"] { filter: drop-shadow(0 0 1px #e6eef8) drop-shadow(0 0 5px #a9cbe099); }

@@ -105,7 +105,12 @@ export function createIsland(world, { fx, sfx, ocean, fast = 1 }) {
       return T;
     });
     pawns = g.pos.map((cell, seat) => {
-      const o = pawn(R.ROLES[g.roles[seat]].color);
+      const role = R.ROLES[g.roles[seat]], o = pawn(role.color);
+      if (role.ring) {
+        const ring = new THREE.Mesh(new THREE.RingGeometry(0.178, 0.215, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: role.ring }));
+        ring.position.y = 0.012;
+        o.add(ring);
+      }
       o.scale.setScalar(1.05);
       root.add(o);
       return { o, at: cell, busy: false };
@@ -266,7 +271,7 @@ export function createIsland(world, { fx, sfx, ocean, fast = 1 }) {
     for (const m of shown) { root.remove(m); m.material.dispose(); }
     shown.length = 0;
     for (const { cell, color, on } of list) {
-      const m = new THREE.Mesh(edge, new THREE.MeshBasicMaterial({ color: on ? '#ffffff' : color, transparent: true, depthWrite: false }));
+      const m = new THREE.Mesh(edge, new THREE.MeshBasicMaterial({ color: !on ? color : color === window.RULES.ROLES.messenger.color ? '#ffcf6b' : '#ffffff', transparent: true, depthWrite: false }));
       m.position.copy(cellPos(cell)); m.position.y = TOP.dry + 0.03; m.userData.on = on;
       if (on) m.scale.set(1.03, 1, 1.03);
       root.add(m); shown.push(m);

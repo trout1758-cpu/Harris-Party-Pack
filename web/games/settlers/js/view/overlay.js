@@ -88,6 +88,7 @@ export function createOverlay(hud, on) {
       t.classList.toggle('off', !e.online && !e.cpu && !e.auto);
       t.classList.toggle('gone', !!e.removed);
       t.style.setProperty('--seat', e.color);
+      if (e.dot) t.style.setProperty('--dot', e.dot); else t.style.removeProperty('--dot'); // (a dot unlike its outline)
       // (the arrow keys or a remote can reach a badge's menu)
       if (tv && mode === 'game') { t.tabIndex = 0; t.dataset.nav = ''; } else { t.removeAttribute('tabindex'); delete t.dataset.nav; }
       const most = mode === 'game' && !tv ? room(e.seat) : 0;
