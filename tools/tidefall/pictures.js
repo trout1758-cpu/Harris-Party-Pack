@@ -17,8 +17,9 @@ for (const [k, r] of Object.entries(R.ROLES)) SHOTS[k] = [() => F.pawn(r.color),
 window.names = Object.keys(SHOTS);
 const gl = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), alpha: true, antialias: true, preserveDrawingBuffer: true });
 gl.outputColorSpace = THREE.SRGBColorSpace; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.15; gl.shadowMap.enabled = true;
-window.shoot = (name) => {
+window.shoot = async (name) => {
   const [make, turn, down] = SHOTS[name], scene = new THREE.Scene(), o = make();
+  await new Promise((ok) => setTimeout(ok)); // (its treasures step in)
   scene.add(o, new THREE.HemisphereLight('#e8f4ff', '#a08c6c', 1.5));
   const sun = new THREE.DirectionalLight('#fff3dc', 2.6); sun.position.set(-2, 3.4, 2.6); sun.castShadow = true; sun.shadow.normalBias = 0.02;
   Object.assign(sun.shadow.camera, { left: -1.2, right: 1.2, top: 1.2, bottom: -1.2 }); scene.add(sun);
@@ -38,7 +39,7 @@ window.shoot = (name) => {
   gl.render(scene, cam);
   return gl.domElement.toDataURL('image/webp', 0.86);
 };
-window.ready = true;
+F.ready.then(() => { window.ready = true; });
 </script>`;
 const TYPES = { '.js': 'text/javascript', '.html': 'text/html' };
 (async () => {

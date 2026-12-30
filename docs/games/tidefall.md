@@ -2,7 +2,7 @@
 
 *Part of the [Harris Party Pack](../../README.md).*
 
-A co-op board game on a sinking island. Everyone plays on the same side: claim the four treasures, gather on Cloudbreak Terrace and fly home before the sea takes the island. It's our own game, with its own name, adventurers, models, music and wording, in the spirit of the classic co-op island games. The tile pictures are Nathan's.
+A co-op board game on a sinking island. Everyone plays on the same side: claim the four treasures, gather on Cloudbreak Terrace and fly home before the sea takes the island. It's our own game, with its own name, adventurers, models, music and wording, in the spirit of the classic co-op island games. The tile pictures and the four treasure models are Nathan's.
 
 **2 to 4 players**, at least one on a phone; CPUs fill the other seats. The lobby sets how high the sea starts: Calm, Choppy, Stormy or Hurricane.
 
@@ -32,6 +32,10 @@ The phone is laid out like Settlers' too: your treasure cards across the top, bi
 ## Changing a tile's picture
 
 Everything about a place is in one line of `web/games/tidefall/js/tiles.js`. Save the new square picture over `web/games/tidefall/art/<art>.jpg` (1024 px) and `art/small/<art>.jpg` (320 px). Nothing else has to change. A place with `art: null` shows a plain tile that says its picture is to come.
+
+## Changing a treasure
+
+Replace its `.glb` in `web/games/tidefall/models/` (still, no compression, best under about 35,000 triangles and with 1024 px pictures), then run `node tools/tidefall/pictures.js` for the cards and the phones. The harp and the torch were made lighter from Nathan's originals with gltf-transform.
 
 ## Files
 

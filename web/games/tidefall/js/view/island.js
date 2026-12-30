@@ -8,7 +8,7 @@
 //   glow(list) ghosts(list)  where something can go, and what's laid out there
 import * as THREE from '../../../settlers/js/vendor/three.module.min.js';
 import { faces } from './faces.js';
-import { pawn, treasure, helicopter } from './figures.js';
+import { pawn, treasure, helicopter, ready as treasuresIn } from './figures.js';
 
 const R = window.RULES;
 export const PITCH = 1.44, SLAB = 1.31, THICK = 0.2;
@@ -143,6 +143,7 @@ export function createIsland(world, { fx, sfx, ocean, fast = 1 }) {
       root.add(o);
       relics[kind] = { o, i, turn: yaw, busy: false };
     });
+    treasuresIn.then(() => world.wake(0.5));
     coast();
     seatPawns(true);
     world.wake(1);

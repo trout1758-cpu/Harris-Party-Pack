@@ -1,8 +1,9 @@
 // Tidefall — the things that stand on the island, all made here: a plain wooden pawn for
-// each adventurer, the four treasures, the helicopter, and the pieces
+// each adventurer, the four treasures (from their files), the helicopter, and the pieces
 // on the cards. Used by the board and by tools/tidefall/pictures.js (the phones' pictures).
 import * as THREE from '../../../settlers/js/vendor/three.module.min.js';
 import { woodMaterial, grained } from '../../../settlers/js/view/grain.js';
+import { loadModel } from './model.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const mat = (color, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.6 }, o));
@@ -38,110 +39,20 @@ export function pawn(color) {
   return g;
 }
 
-// ---- the treasures (each about 0.9 tall, standing at 0) -------------------------------------------
-// The Heart of Stone: a heart grown out of rock, split by veins of glowing moss-green crystal
-function stone() {
-  const g = new THREE.Group(), s = new THREE.Shape();
-  s.moveTo(0, -0.42); s.bezierCurveTo(-0.12, -0.26, -0.46, -0.08, -0.44, 0.18); s.bezierCurveTo(-0.42, 0.42, -0.1, 0.44, 0, 0.2); s.bezierCurveTo(0.1, 0.44, 0.42, 0.42, 0.44, 0.18); s.bezierCurveTo(0.46, -0.08, 0.12, -0.26, 0, -0.42);
-  const geo = rough(new THREE.ExtrudeGeometry(s, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.13, bevelSize: 0.05, bevelSegments: 5, curveSegments: 14 }).translate(0, 0, -0.06), 0.045);
-  add(g, geo, mat('#7d7f74', { flatShading: true, roughness: 0.9 }), 0, 0.52, 0);
-  const vein = mat('#a8f06a', { emissive: '#6fd02e', emissiveIntensity: 0.9, roughness: 0.3 });
-  for (const side of [1, -1]) {
-    for (const path of [[[0, 0.2], [-0.06, 0.06], [0.04, -0.06], [-0.03, -0.2], [0.01, -0.34]], [[-0.06, 0.06], [-0.18, 0.1], [-0.28, 0.24]], [[0.04, -0.06], [0.18, 0.02], [0.3, 0.2]], [[-0.03, -0.2], [-0.16, -0.12], [-0.26, -0.02]]]) {
-      const c = new THREE.CatmullRomCurve3(path.map(([x, y]) => V(x, y, side * (0.2 - Math.abs(x) * 0.12))));
-      add(g, new THREE.TubeGeometry(c, 20, 0.018, 6), vein, 0, 0.52, 0);
-    }
-  }
-  const r = noise(5);
-  for (let i = 0; i < 9; i++) { const a = i * 0.7; add(g, rough(new THREE.IcosahedronGeometry(0.09 + r() * 0.06, 1), 0.12), mat(i % 3 ? '#6b6d63' : '#5f8a3c', { flatShading: true, roughness: 0.95 }), Math.cos(a) * 0.17, 0.05, Math.sin(a) * 0.13); }
+// ---- the treasures (each about 1 tall, standing at 0) ---------------------------------------------
+// Nathan's own models (../../models), at the size of the board. A treasure is an empty group until
+// its model is in; `ready` says when all four are.
+const KINDS = ['stone', 'harp', 'shell', 'torch'], SIZE = 0.6;
+const models = Object.fromEntries(KINDS.map((k) => [k, loadModel(new URL(`../../models/${k}.glb`, import.meta.url).href).catch((e) => { console.error(e); return new THREE.Group(); })]));
+// (the heart's own gloss picture is all but black, which would make it a mirror: plain stone instead, and
+// a little brighter, or it is lost against the sea)
+models.stone.then((m) => m.traverse((o) => { if (o.isMesh) Object.assign(o.material, { roughnessMap: null, metalnessMap: null, roughness: 0.85, metalness: 0, emissiveIntensity: 2.2 }); }));
+export const ready = Promise.all(Object.values(models));
+export function treasure(kind) {
+  const g = new THREE.Group();
+  models[kind].then((m) => { const o = m.clone(); o.scale.setScalar(SIZE); g.add(o); });
   return g;
 }
-// The Feathered Harp: a gold frame whose pillar is a wing, with bright strings
-function harp() {
-  const g = new THREE.Group(), gold = mat('#e2b450', { metalness: 0.65, roughness: 0.3 });
-  const tube = (pts, r, m = gold) => add(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => V(...p))), 40, r, 10), m);
-  tube([[-0.24, 0.08, 0], [-0.3, 0.4, 0], [-0.26, 0.74, 0], [-0.33, 0.9, 0]], 0.03);
-  tube([[-0.33, 0.9, 0], [-0.2, 0.97, 0], [-0.04, 0.84, 0], [0.14, 0.8, 0], [0.29, 0.86, 0]], 0.036);
-  tube([[0.29, 0.86, 0], [0.24, 0.6, 0], [0.04, 0.24, 0], [-0.24, 0.08, 0]], 0.05);
-  add(g, lathe([[0, 0], [0.2, 0], [0.21, 0.03], [0.15, 0.07], [0.06, 0.1], [0, 0.1]]), gold, -0.18, 0, 0);
-  const string = mat('#ffffff', { emissive: '#cfe6ff', emissiveIntensity: 0.6 });
-  for (let i = 0; i < 9; i++) {
-    const k = i / 8, x = -0.23 + k * 0.42, top = 0.88 - Math.sin(k * 2.2) * 0.05 - k * 0.03, low = 0.14 + Math.pow(k, 1.35) * 0.48;
-    add(g, new THREE.CylinderGeometry(0.005, 0.005, top - low, 5), string, x, (top + low) / 2, 0);
-  }
-  // the wing: rows of feathers fanning back from the pillar
-  const f = new THREE.Shape();
-  f.moveTo(0, 0); f.quadraticCurveTo(0.07, 0.16, 0.02, 0.4); f.quadraticCurveTo(-0.06, 0.18, 0, 0);
-  const feather = new THREE.ExtrudeGeometry(f, { depth: 0.012, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 1, curveSegments: 10 });
-  const tones = ['#f7fbff', '#cfe0f5', '#9fbde6'];
-  for (let row = 0; row < 3; row++) for (let i = 0; i < 6; i++) {
-    const o = add(g, feather, mat(tones[row], { roughness: 0.7 }), -0.29, 0.3 + i * 0.1 - row * 0.02, 0.02 - row * 0.02, 0, 0, 0.75 + (5 - i) * 0.16 + row * 0.08);
-    o.scale.setScalar(0.5 + row * 0.24);
-  }
-  return g;
-}
-// The Nautilus Shell: chambers winding outward, striped, on a branch of coral
-function shell() {
-  const g = new THREE.Group(), turns = 2.6, N = 150, M = 22, pos = [], col = [], idx = [];
-  const cream = new THREE.Color('#fbeedd'), rust = new THREE.Color('#c8643a'), teal = new THREE.Color('#2f9fae'), c = new THREE.Color();
-  for (let i = 0; i <= N; i++) {
-    const a = (i / N) * turns * Math.PI * 2, R = 0.032 * Math.exp(0.158 * a), r = R * 0.62;
-    const cx = Math.cos(a) * R, cy = Math.sin(a) * R;
-    for (let j = 0; j <= M; j++) {
-      const b = (j / M) * Math.PI * 2, o = R + Math.cos(b) * r, z = Math.sin(b) * r * 1.05;
-      pos.push(Math.cos(a) * o, Math.sin(a) * o, z);
-      const band = Math.sin(a * 7 + Math.cos(b) * 1.6);
-      c.copy(cream).lerp(rust, band > 0.15 && Math.cos(b) > -0.35 && i < N * 0.86 ? 0.9 : 0).lerp(teal, i > N * 0.95 ? 0.35 : 0);
-      col.push(c.r, c.g, c.b);
-      if (i < N && j < M) { const q = i * (M + 1) + j; idx.push(q, q + 1, q + M + 1, q + 1, q + M + 2, q + M + 1); }
-    }
-    if (i === N) { // the opening
-      const m = add(g, new THREE.CircleGeometry(r * 0.93, 26), mat('#12616f', { side: THREE.DoubleSide, roughness: 0.25 }), cx, cy + 0.56, 0, 0, 0, a);
-      m.rotation.set(Math.PI / 2, 0, 0); m.rotation.order = 'ZYX'; m.rotation.z = a;
-    }
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  geo.setIndex(idx); geo.computeVertexNormals();
-  add(g, geo, new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.25, clearcoat: 0.7, side: THREE.DoubleSide }), 0, 0.56, 0);
-  const coral = mat('#ef7f72', { roughness: 0.8 });
-  const twig = (p, a, l, r, n) => {
-    const q = V(p.x + Math.sin(a) * l, p.y + Math.cos(a) * l * 0.8, p.z + Math.cos(a * 3) * l * 0.4);
-    add(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([p, p.clone().lerp(q, 0.5).add(V(0.015, 0, 0)), q]), 8, r, 7), coral);
-    add(g, new THREE.SphereGeometry(r * 1.25, 10, 8), coral, q.x, q.y, q.z);
-    if (n) { twig(q, a + 0.6, l * 0.75, r * 0.8, n - 1); twig(q, a - 0.5, l * 0.7, r * 0.8, n - 1); }
-  };
-  for (const a of [-1.15, -0.55, 0.55, 1.15]) twig(V(0, 0.02, 0), a, 0.17, 0.034, 1);
-  add(g, rough(new THREE.SphereGeometry(0.2, 20, 12, 0, 7, 0, 1.57), 0.08), '#d9c39a').scale.set(1.2, 0.45, 0.9);
-  return g;
-}
-// The Phoenix Torch: a bronze torch whose fire has the wings and neck of a bird
-function torch() {
-  const g = new THREE.Group(), bronze = mat('#a9672c', { metalness: 0.6, roughness: 0.38 }), dark = mat('#4a2a18', { roughness: 0.8 });
-  add(g, lathe([[0, 0], [0.12, 0], [0.13, 0.03], [0.06, 0.06], [0.035, 0.1], [0.04, 0.34], [0.06, 0.37], [0.05, 0.4], [0.13, 0.46], [0.17, 0.53], [0.155, 0.55], [0.1, 0.5], [0, 0.49]]), bronze);
-  for (let i = 0; i < 5; i++) add(g, new THREE.TorusGeometry(0.041, 0.009, 6, 20), dark, 0, 0.13 + i * 0.045, 0, Math.PI / 2 + 0.2);
-  const fire = (color, glow, z) => (pts, s = 1) => {
-    const f = new THREE.Shape();
-    f.moveTo(...pts[0]); for (let i = 1; i < pts.length; i += 2) f.quadraticCurveTo(...pts[i], ...pts[i + 1]);
-    const o = add(g, new THREE.ExtrudeGeometry(f, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.012, bevelSegments: 3, curveSegments: 12 }), mat(color, { emissive: glow, emissiveIntensity: 0.75, roughness: 0.45 }), 0, 0.5, z);
-    o.scale.set(s, Math.abs(s), 1); o.userData.fire = true;
-  };
-  for (const s of [1, -1]) {
-    fire('#e8431c', '#c22a08', -0.05)([[0, 0], [0.16, 0.04], [0.4, 0.42], [0.27, 0.3], [0.3, 0.52], [0.18, 0.34], [0.18, 0.5], [0.08, 0.3], [0, 0.34]].map(([x, y]) => [x * s, y]));
-    fire('#ff8a24', '#f06408', -0.015)([[0, 0.02], [0.12, 0.05], [0.29, 0.34], [0.19, 0.24], [0.2, 0.38], [0.1, 0.24], [0, 0.26]].map(([x, y]) => [x * s, y]));
-  }
-  // the neck, the head and the beak
-  const neck = mat('#ffc23a', { emissive: '#ff9a12', emissiveIntensity: 0.8 });
-  add(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0, 0.52, 0.05), V(-0.045, 0.66, 0.06), V(0.03, 0.78, 0.05), V(0, 0.89, 0.05)]), 24, 0.045, 12), neck);
-  add(g, new THREE.SphereGeometry(0.06, 20, 14), neck, 0.005, 0.915, 0.05);
-  add(g, new THREE.ConeGeometry(0.024, 0.09, 10), '#8a2a10', 0.075, 0.905, 0.05, 0, 0, -1.75);
-  add(g, new THREE.SphereGeometry(0.011, 8, 8), '#2a0d05', 0.03, 0.93, 0.1);
-  for (let i = 0; i < 3; i++) add(g, new THREE.ConeGeometry(0.016, 0.12, 8), neck, -0.03 - i * 0.022, 0.985 - i * 0.02, 0.05, 0, 0, 0.45 + i * 0.4);
-  return g;
-}
-const TREASURE = { stone, harp, shell, torch };
-export const treasure = (kind) => TREASURE[kind]();
 
 // ---- the cards' own pieces ------------------------------------------------------------------------
 // a little rescue helicopter; userData.spin turns its rotors
@@ -199,7 +110,7 @@ export function fan() {
     const s = (w, h, r) => { const q = new THREE.Shape(); q.moveTo(-w + r, -h); q.lineTo(w - r, -h); q.quadraticCurveTo(w, -h, w, -h + r); q.lineTo(w, h - r); q.quadraticCurveTo(w, h, w - r, h); q.lineTo(-w + r, h); q.quadraticCurveTo(-w, h, -w, h - r); q.lineTo(-w, -h + r); q.quadraticCurveTo(-w, -h, -w + r, -h); return q; };
     add(o, new THREE.ExtrudeGeometry(s(0.3, 0.42, 0.05), { depth: 0.012, bevelEnabled: false }), '#fbf1d9');
     add(o, new THREE.ExtrudeGeometry(s(0.255, 0.375, 0.03), { depth: 0.004, bevelEnabled: false }), c, 0, 0, 0.012);
-    const t = treasure(['stone', 'shell', 'torch'][i]); t.scale.set(0.42, 0.42, 0.12); t.position.set(0, -0.2, 0.03); o.add(t);
+    const t = treasure(['stone', 'shell', 'torch'][i]); t.scale.set(0.58, 0.58, 0.12); t.position.set(0, -0.29, 0.03); o.add(t);
     o.rotation.z = a; o.position.set(x, 0.5 - Math.abs(x) * 0.2, i * 0.06);
     g.add(o);
   });
