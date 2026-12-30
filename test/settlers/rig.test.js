@@ -297,3 +297,19 @@ test('two fingers moving together only pan; spreading them zooms too; neither en
   assert.deepEqual(g.up(1, 260, 100), []);
   clock.t = 1000; assert.deepEqual(g.poll(), []);
 });
+
+test('a board that slides (Tidefall): one finger or two pull it along, and nothing turns it', () => {
+  for (const tilted of [false, true]) {
+    const r = RIG.createRig({ slide: true });
+    r.fit({ w: W, h: H });
+    if (tilted) r.flip(0);
+    const v = r.view(LATER), p = [0.6, 0, 0.4], a = px(v, p);
+    r.drag(40, -25, a[0] + 40, a[1] - 25, LATER);
+    let b = px(r.view(LATER), p);
+    near(b[0], a[0] + 40, 0.01); near(b[1], a[1] - 25, 0.01);
+    r.two(b[0], b[1], b[0] - 30, b[1] + 20, 1, LATER);
+    b = px(r.view(LATER), p);
+    near(b[0], a[0] + 10, 0.01); near(b[1], a[1] - 5, 0.01);
+    near(r.view(LATER).spin, v.spin); near(r.view(LATER).tilt[1], v.tilt[1]);
+  }
+});

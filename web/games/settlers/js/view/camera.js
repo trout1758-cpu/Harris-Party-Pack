@@ -9,7 +9,7 @@
 // The math is all in rig.js; this puts it on the real camera.
 const RIG = window.RIG;
 
-// (Game of Farms uses this too, with a rig of its own)
+// (Game of Farms and Tidefall use this too, with rigs of their own)
 export function createCamera(world, island, { onTap, rig = RIG.createRig() }) {
   const cam = world.camera;
   // a cutscene can borrow the camera: while held, nothing here moves it, and a new

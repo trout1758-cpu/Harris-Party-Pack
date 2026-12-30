@@ -25,7 +25,7 @@ A co-op board game on a sinking island. Everyone plays on the same side: claim t
 
 ## The board and the phone
 
-The board moves as in [Settlers](settlers.md): one finger turns it, two slide and zoom, a double tap switches between the eagle's eye and the tilted view. On a tablet the board faces whoever has something to do. On a TV (**Settings > Playing on**) phones steer the view and the pieces.
+The board moves with the camera from [Settlers](settlers.md), but is never turned by hand: one finger slides it, two slide and zoom, a double tap switches between the eagle's eye and the tilted view. On a tablet the board faces whoever has something to do. On a TV (**Settings > Playing on**) phones steer the view and the pieces.
 
 The phone is laid out like Settlers' too: your treasure cards across the top, big picture buttons in the middle, End turn at the bottom. Hands are open, so name tags and the other phones show everybody's cards. A phone that drops gets its own seat back; after 12 seconds a CPU plays its turns until it does. An unfinished game is offered again when the page is reopened.
 
