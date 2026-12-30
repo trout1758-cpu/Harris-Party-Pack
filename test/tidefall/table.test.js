@@ -122,11 +122,11 @@ test('two people can have something laid out at once: a tap goes to whoever it f
   assert.equal(T.picks.get(0).kind, 'move');
 });
 
-test('on a TV, placing is confirming; the Stonemason lays out two first', () => {
+test('on a TV, placing is confirming; the Engineer lays out two first', () => {
   const { T, w, pad } = game();
   w.tv = true;
   const g = T.g;
-  g.roles[0] = 'stonemason';
+  g.roles[0] = 'engineer';
   const [a, b] = [g.pos[0], R.NEXT[g.pos[0]][0]];
   g.cells[a].st = g.cells[b].st = 'flood';
   T.message(pad(0), { t: 'pick', kind: 'shore' });
@@ -175,6 +175,11 @@ test('a saved game picks up where it was, and phones find their seats', () => {
   assert.equal(w2.got[5].step, 'draw');
   assert.deepEqual(T2.g.hands, T.g.hands);
   assert.ok(!table().T.restore('{"v":1}'));
+  // a game saved when the roles had other names
+  const old = JSON.parse(json), { T: T3 } = table();
+  old.g.roles = old.g.roles.map((_, i) => ['glider', 'stonemason', 'diver', 'falconer'][i]);
+  assert.ok(T3.restore(JSON.stringify(old)));
+  assert.deepEqual(T3.g.roles, ['pilot', 'engineer', 'diver', 'messenger'].slice(0, old.g.roles.length));
 });
 
 test('nonsense from a phone changes nothing', () => {

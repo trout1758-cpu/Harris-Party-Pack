@@ -46,8 +46,8 @@ test('a new game: six places flooded, two cards each and never a High Tide, ever
   }
 });
 
-test('walking: straight only, diagonally for the Trailblazer, never onto a sunken tile', () => {
-  const g = island(['stonemason', 'trailblazer']);
+test('walking: straight only, diagonally for the Explorer, never onto a sunken tile', () => {
+  const g = island(['engineer', 'explorer']);
   assert.deepEqual(R.moves(g, 0).sort((a, b) => a - b), R.NEXT[9].slice().sort((a, b) => a - b));
   assert.equal(R.NEXT[9].length, 4);
   g.turn = 1;
@@ -61,8 +61,8 @@ test('walking: straight only, diagonally for the Trailblazer, never onto a sunke
   assert.equal(g.left, 2);
 });
 
-test('the Glider flies once a turn and then walks', () => {
-  const g = island(['glider', 'diver']);
+test('the Pilot flies once a turn and then walks', () => {
+  const g = island(['pilot', 'diver']);
   assert.equal(R.moves(g, 0).length, 23);
   // a step next door doesn't use the flight up
   assert.equal(R.move(g, 0, R.NEXT[9][0])[0].how, 'walk');
@@ -70,8 +70,8 @@ test('the Glider flies once a turn and then walks', () => {
   assert.deepEqual(R.moves(g, 0), R.NEXT[23]);
 });
 
-test('the Pearl Diver swims through flooded and sunken tiles, and only comes up on a tile', () => {
-  const g = island(['diver', 'glider'], { pos: [2, 9] });
+test('the Diver swims through flooded and sunken tiles, and only comes up on a tile', () => {
+  const g = island(['diver', 'pilot'], { pos: [2, 9] });
   assert.deepEqual(R.moves(g, 0).sort((a, b) => a - b), R.NEXT[2].slice().sort((a, b) => a - b));
   g.cells[3].st = 'gone';
   g.cells[4].st = 'flood';
@@ -84,8 +84,8 @@ test('the Pearl Diver swims through flooded and sunken tiles, and only comes up 
   assert.equal(g.left, 2);
 });
 
-test('shoring up: here or next door, two at once for the Stonemason, diagonally for the Trailblazer', () => {
-  const g = island(['stonemason', 'trailblazer']);
+test('shoring up: here or next door, two at once for the Engineer, diagonally for the Explorer', () => {
+  const g = island(['engineer', 'explorer']);
   const [a, b, c] = R.NEXT[9];
   for (const x of [9, a, b, c]) g.cells[x].st = 'flood';
   assert.equal(R.shore(g, 0, [9, a, b]), null);
@@ -99,8 +99,8 @@ test('shoring up: here or next door, two at once for the Stonemason, diagonally 
   assert.ok(R.shore(g, 1, [corner]));
 });
 
-test('giving a card: same tile, or anywhere for the Falconer, and never a special card', () => {
-  const g = island(['diver', 'falconer'], { pos: [9, 0] });
+test('giving a card: same tile, or anywhere for the Messenger, and never a special card', () => {
+  const g = island(['diver', 'messenger'], { pos: [9, 0] });
   g.hands = [['harp', 'lift'], ['stone']];
   assert.equal(R.give(g, 0, 1, 'harp'), null);
   g.pos[1] = 9;
@@ -111,8 +111,8 @@ test('giving a card: same tile, or anywhere for the Falconer, and never a specia
   assert.ok(R.give(g, 1, 0, 'stone'));
 });
 
-test('the Lamplighter guides another player up to two tiles', () => {
-  const g = island(['lamplighter', 'diver'], { pos: [0, 9] });
+test('the Navigator guides another player up to two tiles', () => {
+  const g = island(['navigator', 'diver'], { pos: [0, 9] });
   const to = R.guides(g, 0, 1);
   assert.ok(R.NEXT[9].every((c) => to.includes(c)));
   assert.ok(to.length > 4 && !to.includes(9));
@@ -122,7 +122,7 @@ test('the Lamplighter guides another player up to two tiles', () => {
 });
 
 test('claiming takes four matching cards on a matching tile, flooded or not', () => {
-  const g = island(['diver', 'glider']);
+  const g = island(['diver', 'pilot']);
   const cell = TILES.findIndex((t) => t.treasure === 'shell');
   g.pos[0] = cell;
   g.cells[cell].st = 'flood';
@@ -135,7 +135,7 @@ test('claiming takes four matching cards on a matching tile, flooded or not', ()
 });
 
 test('three actions, two cards, then the sea; then the next player', () => {
-  const g = island(['stonemason', 'diver']);
+  const g = island(['engineer', 'diver']);
   g.deck = ['harp', 'harp', 'harp'];
   assert.equal(R.draw(g, 0), null);
   assert.ok(R.move(g, 0, R.NEXT[9][0]));
@@ -155,7 +155,7 @@ test('three actions, two cards, then the sea; then the next player', () => {
 });
 
 test('six cards: the game waits for a discard, or for a special card to be played', () => {
-  const g = island(['stonemason', 'diver'], { phase: 'draw', draws: 2 });
+  const g = island(['engineer', 'diver'], { phase: 'draw', draws: 2 });
   g.hands[0] = ['harp', 'harp', 'stone', 'wall', 'torch'];
   g.deck = ['shell', 'shell'];
   R.draw(g, 0);
@@ -172,7 +172,7 @@ test('six cards: the game waits for a discard, or for a special card to be playe
 });
 
 test('High Tide: the gauge goes up and the places that flooded lately come up again first', () => {
-  const g = island(['stonemason', 'diver'], { phase: 'draw', draws: 2, level: 1 });
+  const g = island(['engineer', 'diver'], { phase: 'draw', draws: 2, level: 1 });
   g.sea = [0, 1, 2, 3];
   g.seaUsed = [20, 21, 22];
   g.deck = ['tide', 'tide'];
@@ -191,7 +191,7 @@ test('High Tide: the gauge goes up and the places that flooded lately come up ag
 });
 
 test('an empty treasure deck is made again from the used cards', () => {
-  const g = island(['stonemason', 'diver'], { phase: 'draw', draws: 2, deck: [], used: ['harp', 'harp', 'stone'] });
+  const g = island(['engineer', 'diver'], { phase: 'draw', draws: 2, deck: [], used: ['harp', 'harp', 'stone'] });
   R.draw(g, 0);
   assert.equal(g.hands[0].length, 1);
   assert.equal(g.deck.length, 2);
@@ -199,7 +199,7 @@ test('an empty treasure deck is made again from the used cards', () => {
 });
 
 test('a flooded tile sinks for good, and whoever is on it swims', () => {
-  const g = island(['stonemason', 'trailblazer', 'glider', 'diver'], { phase: 'flood', floods: 2 });
+  const g = island(['engineer', 'explorer', 'pilot', 'diver'], { phase: 'flood', floods: 2 });
   g.cells[14].st = 'flood';
   g.pos = [14, 14, 14, 14];
   g.sea = [1, 14];
@@ -215,9 +215,9 @@ test('a flooded tile sinks for good, and whoever is on it swims', () => {
   assert.ok(R.flood(g, 0));
 });
 
-test('the Pearl Diver swims to the closest tile when all around is gone; the others are lost', () => {
-  for (const role of ['diver', 'stonemason']) {
-    const g = island([role, 'glider'], { phase: 'flood', floods: 2, pos: [14, 0] });
+test('the Diver swims to the closest tile when all around is gone; the others are lost', () => {
+  for (const role of ['diver', 'engineer']) {
+    const g = island([role, 'pilot'], { phase: 'flood', floods: 2, pos: [14, 0] });
     for (const c of R.NEXT[14]) if (!TILES[c].pad && !TILES[c].treasure) g.cells[c].st = 'gone'; else { g.cells[c].tile = c; g.cells[c].st = 'gone'; }
     g.cells[14].st = 'flood';
     g.sea = [14];
@@ -228,12 +228,12 @@ test('the Pearl Diver swims to the closest tile when all around is gone; the oth
 
 test('lost: the helipad sinks, or both places of a treasure nobody has claimed', () => {
   const pad = TILES.findIndex((t) => t.pad), [a, b] = TILES.map((t, i) => (t.treasure === 'harp' ? i : -1)).filter((i) => i >= 0);
-  let g = island(['stonemason', 'diver'], { phase: 'flood', floods: 2, sea: [pad] });
+  let g = island(['engineer', 'diver'], { phase: 'flood', floods: 2, sea: [pad] });
   g.cells[pad].st = 'flood';
   R.flood(g, 0);
   assert.equal(g.over.why, 'pad');
   for (const claimed of [null, 1]) {
-    g = island(['stonemason', 'diver'], { phase: 'flood', floods: 2, sea: [a] });
+    g = island(['engineer', 'diver'], { phase: 'flood', floods: 2, sea: [a] });
     g.cells[a].st = 'flood';
     g.cells[b].st = 'gone';
     g.claimed.harp = claimed;
@@ -243,7 +243,7 @@ test('lost: the helipad sinks, or both places of a treasure nobody has claimed',
 });
 
 test('an Airlift carries players from one tile to any other, at any time', () => {
-  const g = island(['stonemason', 'diver', 'glider'], { phase: 'flood', floods: 2, pos: [9, 9, 3] });
+  const g = island(['engineer', 'diver', 'pilot'], { phase: 'flood', floods: 2, pos: [9, 9, 3] });
   g.hands[2] = ['lift'];
   assert.equal(R.lift(g, 2, [0, 2], 20), null, 'not from two tiles');
   assert.ok(R.lift(g, 2, [0, 1], 20));
@@ -253,7 +253,7 @@ test('an Airlift carries players from one tile to any other, at any time', () =>
 
 test('won: all four treasures, everyone on the helipad, and an Airlift, even if it is flooded', () => {
   const pad = TILES.findIndex((t) => t.pad);
-  const g = island(['stonemason', 'diver'], { pos: [pad, pad] });
+  const g = island(['engineer', 'diver'], { pos: [pad, pad] });
   g.hands[1] = ['lift'];
   g.claimed = { stone: 0, harp: 0, shell: 1, torch: null };
   assert.equal(R.escape(g, 1), null);

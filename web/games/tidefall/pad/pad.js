@@ -159,7 +159,7 @@
       tile('pick-move', `<img src="${pic(st.roles[you])}" alt="">`, 'Move', c.move),
       tile('pick-shore', `<img src="${pic('wall')}" alt="">`, 'Shore up', c.shore),
       tile('give', `<img src="pics/give.webp" alt="">`, 'Give', c.takers.length),
-      c.claim || st.roles[you] !== 'lamplighter' ? tile('treasure', `<img src="${pic(c.claim || pick || KINDS.find((k) => st.claimed[k] === null) || 'stone')}" alt="">`, 'Claim', c.claim) : tile('guide', `<img src="pics/guide.webp" alt="">`, 'Guide', c.guide.length),
+      c.claim || st.roles[you] !== 'navigator' ? tile('treasure', `<img src="${pic(c.claim || pick || KINDS.find((k) => st.claimed[k] === null) || 'stone')}" alt="">`, 'Claim', c.claim) : tile('guide', `<img src="pics/guide.webp" alt="">`, 'Guide', c.guide.length),
     ];
     const look = st.tv ? '<button class="small quiet look-btn" data-do="look">Look around</button>' : '';
     return [`<div class="tiles">${tiles.join('')}</div>${look}${who(st)}`, '<button class="big" data-do="stop">End turn</button>'];

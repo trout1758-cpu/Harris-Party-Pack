@@ -1,5 +1,5 @@
-// Tidefall — the things that stand on the island, all made here: a wooden pawn for each
-// adventurer with something of their trade, the four treasures, the helicopter, and the pieces
+// Tidefall — the things that stand on the island, all made here: a plain wooden pawn for
+// each adventurer, the four treasures, the helicopter, and the pieces
 // on the cards. Used by the board and by tools/tidefall/pictures.js (the phones' pictures).
 import * as THREE from '../../../settlers/js/vendor/three.module.min.js';
 import { woodMaterial, grained } from '../../../settlers/js/view/grain.js';
@@ -30,47 +30,11 @@ function rough(geo, by, freq = 9) {
 }
 
 // ---- the adventurers ------------------------------------------------------------------------
-// one shape for all, 0.62 tall, in their color; what they carry tells them apart
-export function pawn(role, color) {
-  const g = new THREE.Group(), wood = woodMaterial(color), dark = woodMaterial(new THREE.Color(color).multiplyScalar(0.55)), pale = woodMaterial('#e8c99a'), brass = mat('#d9a441', { metalness: 0.6, roughness: 0.35 });
-  add(g, grained(lathe([[0, 0], [0.17, 0], [0.18, 0.02], [0.175, 0.05], [0.13, 0.08], [0.105, 0.14], [0.1, 0.24], [0.125, 0.33], [0.12, 0.36], [0.05, 0.385], [0, 0.39]]), 1), wood);
-  add(g, new THREE.SphereGeometry(0.095, 28, 20), pale, 0, 0.45, 0);
-  if (role === 'trailblazer') {        // a wide hat and a walking stick
-    add(g, lathe([[0, -0.012], [0.18, -0.012], [0.18, 0], [0.085, 0.02], [0.06, 0.115], [0, 0.12]]), dark, 0, 0.5, 0, 0.08);
-    add(g, new THREE.CylinderGeometry(0.012, 0.014, 0.56, 8), '#6b4524', 0.19, 0.28, 0.04, 0, 0, -0.08);
-  } else if (role === 'glider') {      // folding wings on their back
-    for (const s of [-1, 1]) {
-      const w = new THREE.Shape();
-      w.moveTo(0, 0); w.lineTo(s * 0.34, 0.16); w.quadraticCurveTo(s * 0.27, 0.02, s * 0.25, -0.05); w.quadraticCurveTo(s * 0.17, -0.02, s * 0.14, -0.12); w.quadraticCurveTo(s * 0.06, -0.06, 0, -0.16); w.closePath();
-      add(g, new THREE.ExtrudeGeometry(w, { depth: 0.016, bevelEnabled: false }), mat('#efe4ff', { side: THREE.DoubleSide }), 0, 0.34, -0.12, 0, s * 0.25);
-    }
-    add(g, new THREE.SphereGeometry(0.1, 24, 14, 0, 7, 0, 1.5), dark, 0, 0.462, 0);
-    for (const s of [-1, 1]) add(g, new THREE.TorusGeometry(0.026, 0.009, 8, 18), brass, s * 0.034, 0.47, 0.09);
-  } else if (role === 'stonemason') {  // a flat cap and a mallet
-    add(g, lathe([[0, 0], [0.11, 0], [0.115, 0.01], [0.09, 0.04], [0, 0.05]]), dark, 0, 0.5, 0);
-    add(g, new THREE.CylinderGeometry(0.014, 0.014, 0.34, 8), '#7a5230', 0.17, 0.28, 0.05, 0, 0, -0.1);
-    add(g, new THREE.BoxGeometry(0.16, 0.09, 0.09), '#8d9299', 0.187, 0.46, 0.05, 0, 0, -0.1);
-  } else if (role === 'falconer') {    // a hood and a falcon on the shoulder
-    add(g, new THREE.SphereGeometry(0.108, 24, 16, 0, 7, 0, 1.75), dark, 0, 0.462, -0.016, -0.35);
-    const b = new THREE.Group();
-    add(b, new THREE.SphereGeometry(0.055, 18, 14), '#7b5232').scale.set(0.8, 1.25, 0.9);
-    add(b, new THREE.SphereGeometry(0.035, 16, 12), '#f3ead8', 0, 0.082, 0.012);
-    add(b, new THREE.ConeGeometry(0.011, 0.03, 8), '#e0a020', 0, 0.078, 0.052, 1.9);
-    add(b, new THREE.ConeGeometry(0.03, 0.12, 6), '#5a3a22', 0, -0.07, -0.04, 2.7);
-    b.position.set(0.14, 0.44, 0.01);
-    g.add(b);
-  } else if (role === 'lamplighter') { // a lantern on a pole
-    add(g, lathe([[0, 0], [0.1, 0], [0.09, 0.015], [0.03, 0.12], [0, 0.13]]), dark, 0, 0.51, 0);
-    add(g, new THREE.CylinderGeometry(0.012, 0.012, 0.62, 8), '#5b3d22', 0.18, 0.31, 0);
-    add(g, new THREE.CylinderGeometry(0.036, 0.036, 0.08, 6), mat('#ffd873', { emissive: '#ffb52e', emissiveIntensity: 1.4 }), 0.18, 0.64, 0);
-    add(g, new THREE.ConeGeometry(0.052, 0.045, 6), brass, 0.18, 0.702, 0);
-    add(g, new THREE.CylinderGeometry(0.044, 0.044, 0.014, 6), brass, 0.18, 0.6, 0);
-  } else {                             // the pearl diver: a round helmet with a window
-    add(g, new THREE.SphereGeometry(0.13, 28, 20), brass, 0, 0.465, 0);
-    add(g, new THREE.CylinderGeometry(0.125, 0.14, 0.04, 28), brass, 0, 0.365, 0);
-    add(g, new THREE.TorusGeometry(0.062, 0.014, 10, 24), mat('#8a5f1c', { metalness: 0.5, roughness: 0.4 }), 0, 0.47, 0.115);
-    add(g, new THREE.SphereGeometry(0.06, 20, 14), mat('#123c4a', { roughness: 0.12 }), 0, 0.47, 0.082);
-  }
+// a plain wooden pawn, 0.56 tall: the same shape for everybody, all in their one color
+export function pawn(color) {
+  const g = new THREE.Group(), wood = woodMaterial(color);
+  add(g, grained(lathe([[0, 0], [0.165, 0], [0.175, 0.015], [0.175, 0.045], [0.16, 0.065], [0.125, 0.085], [0.095, 0.14], [0.072, 0.22], [0.06, 0.31], [0.058, 0.35], [0, 0.36]], 40), 1), wood);
+  add(g, grained(new THREE.SphereGeometry(0.115, 32, 24), 1), wood, 0, 0.445, 0);
   return g;
 }
 
@@ -227,7 +191,7 @@ export function wave() {
   for (let i = 0; i < 12; i++) add(g, new THREE.SphereGeometry(0.035 + r() * 0.03, 10, 8), foam, -0.55 + i * 0.1, 0.02, 0.12 + r() * 0.06);
   return g;
 }
-// three treasure cards, fanned out, and the Lamplighter's lantern (pictures for the phone's buttons)
+// three treasure cards, fanned out, and the Navigator's compass (pictures for the phone's buttons)
 export function fan() {
   const g = new THREE.Group();
   [['#5f8344', 0.32, -0.2], ['#2596a6', 0, 0], ['#b5432b', -0.32, 0.2]].forEach(([c, a, x], i) => {
@@ -241,12 +205,17 @@ export function fan() {
   });
   return g;
 }
-export function lantern() {
+export function compass() {
   const g = new THREE.Group(), brass = mat('#c98f35', { metalness: 0.6, roughness: 0.35 });
-  add(g, lathe([[0, 0], [0.26, 0], [0.27, 0.05], [0.2, 0.1], [0, 0.1]], 8), brass);
-  add(g, new THREE.CylinderGeometry(0.17, 0.17, 0.42, 8), mat('#ffe39a', { emissive: '#ffb52e', emissiveIntensity: 0.9, roughness: 0.2 }), 0, 0.31, 0);
-  for (let i = 0; i < 8; i++) { const a = (i + 0.5) * Math.PI / 4; add(g, new THREE.CylinderGeometry(0.014, 0.014, 0.44, 6), brass, Math.sin(a) * 0.18, 0.31, Math.cos(a) * 0.18); }
-  add(g, lathe([[0, 0], [0.26, 0], [0.25, 0.04], [0.1, 0.18], [0.07, 0.24], [0, 0.25]], 8), brass, 0, 0.52, 0);
-  add(g, new THREE.TorusGeometry(0.12, 0.016, 8, 30), brass, 0, 0.87, 0);
+  add(g, new THREE.CylinderGeometry(0.42, 0.42, 0.1, 48), brass, 0, 0.45, 0, Math.PI / 2);
+  add(g, new THREE.TorusGeometry(0.4, 0.035, 12, 60), brass, 0, 0.45, 0.05);
+  add(g, new THREE.CylinderGeometry(0.37, 0.37, 0.02, 48), '#fbf1d9', 0, 0.45, 0.05, Math.PI / 2);
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, l = i % 2 ? 0.04 : 0.08; add(g, new THREE.BoxGeometry(0.018, l, 0.01), '#5b4326', Math.sin(a) * 0.3, 0.45 + Math.cos(a) * 0.3, 0.062, 0, 0, -a); }
+  for (const s of [1, -1]) {
+    const n = new THREE.Shape(); n.moveTo(-0.05, 0); n.lineTo(0, 0.27); n.lineTo(0.05, 0); n.closePath();
+    add(g, new THREE.ExtrudeGeometry(n, { depth: 0.015, bevelEnabled: false }), s > 0 ? '#d0413f' : '#23485a', 0, 0.45, 0.075, 0, 0, -0.6 + (s > 0 ? 0 : Math.PI));
+  }
+  add(g, new THREE.SphereGeometry(0.03, 16, 12), brass, 0, 0.45, 0.09);
+  add(g, new THREE.TorusGeometry(0.075, 0.018, 8, 30), brass, 0, 0.93, 0);
   return g;
 }

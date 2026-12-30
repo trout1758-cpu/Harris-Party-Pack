@@ -53,7 +53,7 @@
       for (let s = 0; s < g.players; s++) {
         const mine = R.count(g.hands[s], k), way = Math.min(FAR, ...(spots[k] || []).map((c) => d[s][c]));
         let n = mine;
-        if (mine < SET) for (let o = 0; o < g.players; o++) if (o !== s) n += R.count(g.hands[o], k) * (g.roles[o] === 'falconer' ? W.close + 0.1 : Math.max(0.1, W.close - W.apart * d[o][g.pos[s]]));
+        if (mine < SET) for (let o = 0; o < g.players; o++) if (o !== s) n += R.count(g.hands[o], k) * (g.roles[o] === 'messenger' ? W.close + 0.1 : Math.max(0.1, W.close - W.apart * d[o][g.pos[s]]));
         const is = mine >= SET ? W.full + W.card * SET ** W.pow - way * W.walk : W.card * Math.min(SET - 0.15, n) ** W.pow - (n >= 3 ? way * 0.35 : 0);
         best = Math.max(best, is);
       }
@@ -81,10 +81,10 @@
     const out = [];
     if (R.claimable(g, seat)) return [['claim']];
     const wet = R.shores(g, seat);
-    if (g.roles[seat] === 'stonemason' && wet.length > 1) { for (let i = 0; i < wet.length; i++) for (let j = 0; j < i; j++) out.push(['shore', [wet[i], wet[j]]]); } else for (const c of wet) out.push(['shore', [c]]);
+    if (g.roles[seat] === 'engineer' && wet.length > 1) { for (let i = 0; i < wet.length; i++) for (let j = 0; j < i; j++) out.push(['shore', [wet[i], wet[j]]]); } else for (const c of wet) out.push(['shore', [c]]);
     for (const c of R.moves(g, seat)) out.push(['move', c]);
     for (const w of R.takers(g, seat)) for (const k of KINDS) if (g.claimed[k] === null && g.hands[seat].includes(k) && g.hands[w].length < R.LIMIT) out.push(['give', w, k]);
-    if (g.roles[seat] === 'lamplighter') {
+    if (g.roles[seat] === 'navigator') {
       const pad = R.padCell(g), done = !R.treasuresLeft(g).length;
       for (let w = 0; w < g.players; w++) for (const c of R.guides(g, seat, w)) {
         const k = R.place(g, c).treasure;

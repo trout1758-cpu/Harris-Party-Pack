@@ -16,12 +16,12 @@ A co-op board game on a sinking island. Everyone plays on the same side: claim t
 
 | Adventurer | Starts at | Can |
 | --- | --- | --- |
-| Trailblazer | Bronze Gate | move and shore up diagonally |
-| Glider | Cloudbreak Terrace | fly to any tile, once a turn |
-| Stonemason | Copper Gate | shore up 2 tiles for 1 action |
-| Falconer | Silver Gate | give cards to anyone, anywhere |
-| Lamplighter | Gold Gate | guide another player up to 2 tiles for 1 action |
-| Pearl Diver | Iron Gate | swim through flooded and sunken tiles for 1 action |
+| Explorer | Bronze Gate | move and shore up diagonally |
+| Pilot | Cloudbreak Terrace | fly to any tile, once a turn |
+| Engineer | Copper Gate | shore up 2 tiles for 1 action |
+| Messenger | Silver Gate | give cards to anyone, anywhere |
+| Navigator | Gold Gate | guide another player up to 2 tiles for 1 action |
+| Diver | Iron Gate | swim through flooded and sunken tiles for 1 action |
 
 ## The board and the phone
 
