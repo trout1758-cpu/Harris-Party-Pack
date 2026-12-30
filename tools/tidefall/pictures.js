@@ -11,9 +11,9 @@ const only = process.argv.slice(2);
 const PAGE = `<!DOCTYPE html><style>body{margin:0;background:none}</style><canvas id="c" width="420" height="420"></canvas><script src="/tidefall/js/tiles.js"></script><script src="/tidefall/js/rules.js"></script><script type="module">
 import * as THREE from '/settlers/js/vendor/three.module.min.js';
 import * as F from '/tidefall/js/view/figures.js';
-const R = window.RULES, SHOTS = { lift: [F.helicopter, 38, 14], wall: [F.seawall, -24, 16], tide: [F.wave, -14, 8], give: [F.fan, -10, 8], guide: [F.lantern, 10, 12] };
+const R = window.RULES, SHOTS = { lift: [F.helicopter, 38, 14], wall: [F.seawall, -24, 16], tide: [F.wave, -14, 8], give: [F.fan, -10, 8], guide: [F.compass, -18, 6] };
 for (const k of R.KINDS) SHOTS[k] = [() => F.treasure(k), k === 'torch' ? -12 : -22, 9];
-for (const [k, r] of Object.entries(R.ROLES)) SHOTS[k] = [() => F.pawn(k, r.color), -18, 14];
+for (const [k, r] of Object.entries(R.ROLES)) SHOTS[k] = [() => F.pawn(r.color), -18, 14];
 window.names = Object.keys(SHOTS);
 const gl = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), alpha: true, antialias: true, preserveDrawingBuffer: true });
 gl.outputColorSpace = THREE.SRGBColorSpace; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.15; gl.shadowMap.enabled = true;

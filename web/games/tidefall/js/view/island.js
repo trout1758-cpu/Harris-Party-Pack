@@ -105,7 +105,7 @@ export function createIsland(world, { fx, sfx, ocean, fast = 1 }) {
       return T;
     });
     pawns = g.pos.map((cell, seat) => {
-      const o = pawn(g.roles[seat], R.ROLES[g.roles[seat]].color);
+      const o = pawn(R.ROLES[g.roles[seat]].color);
       o.scale.setScalar(1.05);
       root.add(o);
       return { o, at: cell, busy: false };

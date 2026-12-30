@@ -23,12 +23,12 @@
   const NEXT = beside(SIDES), ROUND = beside(SIDES.concat(CORNERS));
 
   const ROLES = {
-    trailblazer: { name: 'Trailblazer', color: '#e8802a', text: 'Moves and shores up diagonally as well as straight.' },
-    glider: { name: 'Glider', color: '#8f66e6', text: 'Once each turn, flies to any tile on the island for 1 action.' },
-    stonemason: { name: 'Stonemason', color: '#4e9a4a', text: 'Shores up 2 tiles for 1 action.' },
-    falconer: { name: 'Falconer', color: '#d0413f', text: 'Gives treasure cards to any player, wherever they are.' },
-    lamplighter: { name: 'Lamplighter', color: '#f2c230', text: 'Guides another player up to 2 tiles for 1 action.' },
-    diver: { name: 'Pearl Diver', color: '#1fb5ad', text: 'Swims through any number of flooded or sunken tiles for 1 action, and comes up on a tile.' },
+    explorer: { name: 'Explorer', color: '#e8802a', text: 'Moves and shores up diagonally as well as straight.' },
+    pilot: { name: 'Pilot', color: '#8f66e6', text: 'Once each turn, flies to any tile on the island for 1 action.' },
+    engineer: { name: 'Engineer', color: '#4e9a4a', text: 'Shores up 2 tiles for 1 action.' },
+    messenger: { name: 'Messenger', color: '#d0413f', text: 'Gives treasure cards to any player, wherever they are.' },
+    navigator: { name: 'Navigator', color: '#f2c230', text: 'Guides another player up to 2 tiles for 1 action.' },
+    diver: { name: 'Diver', color: '#1fb5ad', text: 'Swims through any number of flooded or sunken tiles for 1 action, and comes up on a tile.' },
   };
   const LEVELS = ['Calm', 'Choppy', 'Stormy', 'Hurricane'];  // where the gauge starts: 0, 1, 2 or 3
   const GAUGE = [2, 2, 3, 3, 3, 4, 4, 5, 5];                  // cards turned at each level; past the last, the island is lost
@@ -78,7 +78,7 @@
   const acting = (g, seat) => !g.over && g.turn === seat && g.phase === 'act' && g.left > 0 && !waiting(g);
 
   // ---- where things can go ---------------------------------------------------------------------
-  const near = (g, seat) => (g.roles[seat] === 'trailblazer' ? ROUND : NEXT)[g.pos[seat]];
+  const near = (g, seat) => (g.roles[seat] === 'explorer' ? ROUND : NEXT)[g.pos[seat]];
   // the tiles a diver can come up on, through water; steps: how many cells away each is
   function dive(g, from) {
     const seen = new Map([[from, 0]]), out = new Map(), line = [from];
@@ -97,13 +97,13 @@
   const anywhere = (g, but) => g.cells.map((_, i) => i).filter((c) => c !== but && stands(g, c));
   function moves(g, seat) {
     if (!acting(g, seat)) return [];
-    return g.roles[seat] === 'glider' && !g.flew ? anywhere(g, g.pos[seat]) : walks(g, seat);
+    return g.roles[seat] === 'pilot' && !g.flew ? anywhere(g, g.pos[seat]) : walks(g, seat);
   }
   function shores(g, seat) {
     return acting(g, seat) ? [g.pos[seat]].concat(near(g, seat)).filter((c) => g.cells[c].st === 'flood') : [];
   }
   function guides(g, seat, who) {
-    if (!acting(g, seat) || g.roles[seat] !== 'lamplighter' || who === seat || g.pos[who] === undefined) return [];
+    if (!acting(g, seat) || g.roles[seat] !== 'navigator' || who === seat || g.pos[who] === undefined) return [];
     const from = g.pos[who], one = NEXT[from].filter((c) => stands(g, c)), out = new Set(one);
     for (const c of one) for (const n of NEXT[c]) if (stands(g, n) && n !== from) out.add(n);
     return [...out];
@@ -111,12 +111,12 @@
   // from a tile that has just sunk
   function swims(g, seat) {
     const role = g.roles[seat];
-    if (role === 'glider') return anywhere(g, -1);
+    if (role === 'pilot') return anywhere(g, -1);
     if (role === 'diver') { const d = dive(g, g.pos[seat]), least = Math.min(...d.values()); return [...d.keys()].filter((c) => d.get(c) === least); }
     return near(g, seat).filter((c) => stands(g, c));
   }
   // who a card can be given to
-  const takers = (g, seat) => (acting(g, seat) && g.hands[seat].some((k) => KINDS.includes(k)) ? g.pos.map((_, i) => i).filter((i) => i !== seat && (g.roles[seat] === 'falconer' || g.pos[i] === g.pos[seat])) : []);
+  const takers = (g, seat) => (acting(g, seat) && g.hands[seat].some((k) => KINDS.includes(k)) ? g.pos.map((_, i) => i).filter((i) => i !== seat && (g.roles[seat] === 'messenger' || g.pos[i] === g.pos[seat])) : []);
   function claimable(g, seat) {
     const k = acting(g, seat) ? place(g, g.pos[seat]).treasure : null;
     return k && g.claimed[k] === null && count(g.hands[seat], k) >= SET ? k : null;
@@ -158,7 +158,7 @@
   }
   function shore(g, seat, cells) {
     const can = shores(g, seat), list = [...new Set(cells)];
-    if (!list.length || list.length > (g.roles[seat] === 'stonemason' ? 2 : 1) || !list.every((c) => can.includes(c))) return null;
+    if (!list.length || list.length > (g.roles[seat] === 'engineer' ? 2 : 1) || !list.every((c) => can.includes(c))) return null;
     for (const c of list) g.cells[c].st = 'dry';
     return spend(g, list.map((cell) => ({ k: 'shore', seat, cell })));
   }

@@ -147,7 +147,7 @@
     // kind -> the cells it can go to, and doing it
     const kinds = {
       move: { cells: (s) => R.moves(T.g, s), go: (s, p) => R.move(T.g, s, p.cells[0]) },
-      shore: { cells: (s) => R.shores(T.g, s), go: (s, p) => R.shore(T.g, s, p.cells), most: (s) => (T.g.roles[s] === 'stonemason' ? 2 : 1) },
+      shore: { cells: (s) => R.shores(T.g, s), go: (s, p) => R.shore(T.g, s, p.cells), most: (s) => (T.g.roles[s] === 'engineer' ? 2 : 1) },
       guide: { cells: (s, p) => R.guides(T.g, s, p.who[0]), go: (s, p) => R.guide(T.g, s, p.who[0], p.cells[0]) },
       swim: { cells: (s) => (T.g.swim.includes(s) ? R.swims(T.g, s) : []), go: (s, p) => R.swim(T.g, s, p.cells[0]) },
       lift: { cells: (s, p) => R.lifts(T.g, s, p.who), go: (s, p) => R.lift(T.g, s, p.who, p.cells[0]) },
@@ -289,6 +289,8 @@
 
     // ---- keeping a game -----------------------------------------------------------------------------
     const snapshot = () => JSON.stringify({ v: 1, g: T.g, opts: T.opts, seats: T.seats.map((p) => ({ id: p.id, phone: p.phone, name: p.name, cpu: p.cpu, edge: p.edge, pos: p.pos, joined: p.joined })) });
+    // (what the roles were called in the first version, for a game saved back then)
+    const WAS = { trailblazer: 'explorer', glider: 'pilot', stonemason: 'engineer', falconer: 'messenger', lamplighter: 'navigator' };
     function restore(json) {
       let s;
       try { s = JSON.parse(json); } catch (e) { return false; }
@@ -296,6 +298,7 @@
       const here = everyone().filter((p) => p.pad); // (whoever is in the lobby already)
       T.watchers = [];
       T.g = s.g;
+      T.g.roles = T.g.roles.map((k) => WAS[k] || k);
       T.opts = Object.assign(T.opts, s.opts);
       T.seats = s.seats.map((p) => Object.assign(p, { pad: 0, online: !!p.cpu, away: deps.now() + 20000 }));
       joined = Math.max(0, ...T.seats.map((p) => p.joined || 0));
