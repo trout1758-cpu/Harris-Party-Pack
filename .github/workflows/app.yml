@@ -41,6 +41,11 @@ jobs:
           - os: macos-latest
             target: --mac
             files: app/dist/HarrisPartyPack-*-Mac.dmg
+          - os: ubuntu-latest
+            target: --linux AppImage deb --x64
+            files: |
+              app/dist/HarrisPartyPack-*.AppImage
+              app/dist/HarrisPartyPack-*.deb
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -119,6 +124,8 @@ jobs:
 
             **Mac:** download `HarrisPartyPack-${{ steps.v.outputs.version }}-Mac.dmg`, open it and drag Harris Party Pack to Applications.
             The first time, macOS says it can't check the app for malware: open **System Settings > Privacy & Security**, scroll down and click **Open Anyway**.
+
+            **Linux:** download the `.AppImage` for a portable app, or the `.deb` for Debian, Ubuntu and compatible systems. For an AppImage, make it executable in file properties (or run `chmod +x HarrisPartyPack-*.AppImage`) and launch it. Install the `.deb` with your package installer.
 
             **Android tablet or TV:** see the [android-latest](../android-latest) release.
 

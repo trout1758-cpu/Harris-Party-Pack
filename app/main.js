@@ -12,6 +12,7 @@ const { Updater, REPO } = require('./lib/updater');
 const NAME = 'Harris Party Pack';
 const NINTENDO = 0x057e; // Wii Remotes and the DolphinBar (Ricochet Rumble)
 const MAC = process.platform === 'darwin';
+const PLATFORM = MAC ? 'mac' : process.platform === 'win32' ? 'windows' : 'linux';
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -98,7 +99,7 @@ function setupMenu() {
 function setupIpc() {
   const info = () => {
     const cur = updater.current();
-    return { app: app.getVersion(), platform: MAC ? 'mac' : 'windows', game: { sha: cur.sha, date: cur.date, source: cur.source }, repo: REPO, fullscreen: !!(win && win.isFullScreen()) };
+    return { app: app.getVersion(), platform: PLATFORM, game: { sha: cur.sha, date: cur.date, source: cur.source }, repo: REPO, fullscreen: !!(win && win.isFullScreen()) };
   };
   ipcMain.handle('pack:info', () => info());
   ipcMain.handle('pack:check', async () => {

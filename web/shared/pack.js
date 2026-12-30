@@ -358,8 +358,8 @@
             <label class="pack-toggle"><input type="checkbox" id="pack-auto"> Check for updates when the app starts</label>
           </div>
           <p class="pack-browser-only">You're playing in a web browser, so this copy updates with <code>git pull</code>.
-            Get the <b>${NAME}</b> app for Windows, Mac or Android from the
-            <a href="https://github.com/trout1758-cpu/Harris-Party-Pack/releases" target="_blank" rel="noopener">Releases page</a>
+            Get the <b>${NAME}</b> app for Windows, Mac, Linux or Android from the
+            <a href="https://github.com/rodhuffaker/Harris-Party-Pack/releases" target="_blank" rel="noopener">Releases page</a>
             to update every game from this screen.</p>
         </section>
         <section class="pack-shelf-only" id="pack-sound">

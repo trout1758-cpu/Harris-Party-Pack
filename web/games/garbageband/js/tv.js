@@ -22,6 +22,7 @@
     opt: { song: GB_SONGS[0].id, parts: ['melody'], bpm: GB_SONGS[0].bpm, verses: GB_SONGS[0].verses, metro: true, real: !PACK.solo, shift: null, seen: 2 },
     bells: [],        // the chosen parts' bells
     run: null,        // the song being played (see begin)
+    preview: null,    // a lobby-only listen through the TV speakers
     result: null, tape: null, kept: false,
     timer: 0,
   };
@@ -233,6 +234,7 @@
   // ---- the lobby's options, from the TV or the host's phone -------------------------------
   function setOpt(m) {
     if (S.phase !== 'lobby') return;
+    if (S.preview) stopPreview(false);
     const o = S.opt, was = shift();
     if (m.song && m.song !== o.song && GB_SONGS.some((s) => s.id === m.song)) {
       o.song = m.song;
@@ -296,6 +298,7 @@
   }
 
   function start() {
+    if (S.preview) stopPreview(false);
     if (S.phase === 'ready') { begin(S.players.filter((p) => p.online), true); return; }
     if (S.phase !== 'lobby' && S.phase !== 'over') return;
     const here = S.players.filter((p) => p.online);
@@ -485,7 +488,35 @@
   let playing = [];
   function hush() { for (const n of playing) { try { n.src.stop(); } catch (e) { /* done */ } } playing = []; }
 
+  function previewSong() {
+    if (S.preview) { stopPreview(true); return; }
+    if (S.phase !== 'lobby') return;
+    const sng = song(), beat = 60000 / S.opt.bpm;
+    const notes = GB.strikes(sng, S.opt.parts, shift(), chimes());
+    if (!notes.length) return;
+    SOUND.wake();
+    SOUND.prepare([...new Set(notes.map((n) => n.key))]);
+    const first = Math.min(...notes.map((n) => n.beat * beat));
+    const last = Math.max(...notes.map((n) => n.beat * beat));
+    S.preview = {
+      t0: performance.now() + 600 - first, beat, meter: sng.meter,
+      notes, next: 0, tick: Math.ceil(first / beat), end: last + 3400,
+      metro: S.opt.metro,
+    };
+    render();
+    $('preview').focus();
+  }
+
+  function stopPreview(focus = false) {
+    if (!S.preview) return;
+    S.preview = null;
+    hush();
+    if (S.phase === 'lobby') render();
+    if (focus) $('preview').focus();
+  }
+
   function replay(tape, from) {
+    if (S.preview) stopPreview(false);
     if (!tape || !tape.taps.length) { PACK.toast('Nobody rang a bell that time.'); return; }
     let sng = GB_SONGS.find((s) => s.id === tape.song);
     if (!sng) { PACK.toast('That song isn’t here any more.'); return; }
@@ -511,11 +542,25 @@
   }
 
   // ms on the song's clock -> a time on the sound card's
-  const audioAt = (ms) => { const c = SOUND.ctx; return Math.max(c.currentTime, c.currentTime + (S.run.t0 + ms - performance.now()) / 1000 - (c.outputLatency || 0)); };
+  const audioAt = (ms, t0 = S.run.t0) => { const c = SOUND.ctx; return Math.max(c.currentTime, c.currentTime + (t0 + ms - performance.now()) / 1000 - (c.outputLatency || 0)); };
 
   // the sound side runs on a timer of its own, a little ahead of the picture
   setInterval(() => {
     const r = S.run, c = SOUND.ctx;
+    const preview = S.preview;
+    if (preview) {
+      const now = performance.now() - preview.t0;
+      while (preview.tick * preview.beat < now + 200) {
+        const ms = preview.tick * preview.beat;
+        if (preview.metro && c && c.state === 'running' && ms > now - 30 && ms < preview.end - 1200) SOUND.tock(audioAt(ms, preview.t0), ((preview.tick % preview.meter) + preview.meter) % preview.meter === 0);
+        preview.tick++;
+      }
+      while (preview.next < preview.notes.length && preview.notes[preview.next].beat * preview.beat < now + 200) {
+        const n = preview.notes[preview.next++], ms = n.beat * preview.beat;
+        if (c && c.state === 'running' && ms > now - 60) { playing.push(SOUND.ring(n.key, audioAt(ms, preview.t0), 0.6)); if (playing.length > 60) playing.shift(); }
+      }
+      if (now > preview.end) stopPreview();
+    }
     if (!r || r.paused !== undefined) return;
     const now = performance.now() - r.t0;
     if (S.phase === 'play') {
@@ -659,6 +704,8 @@
     $('verses-word').textContent = o.verses === 1 ? 'Verse' : 'Verses';
     $('metro').setAttribute('aria-pressed', String(o.metro));
     $('tapes').classList.toggle('hidden', !store.get(TAPES, []).length);
+    $('preview').textContent = S.preview ? 'Stop preview' : 'Preview song';
+    $('preview').setAttribute('aria-pressed', String(!!S.preview));
 
     const h = host();
     $('band').innerHTML = S.players.map((p) => `<li class="${p.online ? '' : 'off'}"><span class="dot" style="background:${p.color}"></span><span class="pack-seat-name">${esc(p.name)}</span>${p === h ? PACK.CROWN : ''}` +
@@ -756,6 +803,7 @@
   $('resume').addEventListener('click', resume);
   $('quit').addEventListener('click', toLobby);
   $('start').addEventListener('click', start);
+  $('preview').addEventListener('click', previewSong);
   $('listen').addEventListener('click', () => replay(S.tape, 'over'));
   $('keep').addEventListener('click', keep);
   $('bell-info').addEventListener('click', (e) => { e.stopPropagation(); $('tip').classList.toggle('hidden'); });

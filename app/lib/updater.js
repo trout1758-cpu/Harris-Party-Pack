@@ -12,7 +12,7 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 
-const REPO = 'trout1758-cpu/Harris-Party-Pack';
+const REPO = 'rodhuffaker/Harris-Party-Pack';
 const DIR = 'web'; // the folder of the repository the app serves
 const API = `https://api.github.com/repos/${REPO}`;
 const UA = { 'User-Agent': 'HarrisPartyPack-App', Accept: 'application/vnd.github+json' };

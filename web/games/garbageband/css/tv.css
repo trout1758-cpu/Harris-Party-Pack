@@ -99,6 +99,9 @@ button:focus-visible { outline: 4px solid var(--bulb); outline-offset: 4px; }
 }
 .go:active { transform: translateY(4px); box-shadow: 0 2px 0 #a86a12; }
 .go:disabled { background: #6d5c78; color: #2a1c33; box-shadow: 0 6px 0 #463852; cursor: default; }
+.preview { min-height: 52px; padding: .55em .9em; border-radius: 10px; background: #ffffff18; box-shadow: inset 0 0 0 2px #ffffff35; font-weight: 700; }
+.preview:hover { background: #ffffff28; }
+.preview[aria-pressed="true"] { background: #6f3ca6; box-shadow: inset 0 -5px 0 #4d277b; }
 
 /* the bells hang on a clothesline */
 .line { grid-area: line; position: relative; padding-top: 14px; }

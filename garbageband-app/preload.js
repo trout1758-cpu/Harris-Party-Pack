@@ -3,7 +3,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('packApp', {
-  platform: 'windows',
+  platform: process.platform,
   solo: { name: 'Garbage Band' }, // this game on its own: no shelf, no other games
   info: () => ipcRenderer.invoke('pack:info'),
   checkForUpdates: (quiet) => ipcRenderer.invoke('pack:check', !!quiet),

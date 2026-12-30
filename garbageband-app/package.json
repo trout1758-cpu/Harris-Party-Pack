@@ -4,6 +4,8 @@
   "version": "1.0.0",
   "description": "Garbage Band",
   "author": "Harris Party Pack",
+  "homepage": "https://github.com/trout1758-cpu/Harris-Party-Pack/releases",
+  "desktopName": "garbage-band",
   "main": "main.js",
   "private": true,
   "license": "UNLICENSED",
@@ -11,7 +13,8 @@
     "stage": "node stage.js",
     "start": "node stage.js && electron .",
     "test": "node --test test/stage.test.js",
-    "dist": "node stage.js && electron-builder --win --x64 --publish never"
+    "dist": "node stage.js && electron-builder --win --x64 --publish never",
+    "dist:linux": "node stage.js && electron-builder --linux AppImage deb --x64 --publish never"
   },
   "dependencies": {
     "electron-updater": "6.8.11"
@@ -42,6 +45,13 @@
       "shortcutName": "Garbage Band",
       "differentialPackage": false,
       "artifactName": "GarbageBand-Setup.exe"
+    },
+    "linux": {
+      "category": "Game",
+      "maintainer": "Harris Party Pack",
+      "syncDesktopName": true,
+      "target": ["AppImage", "deb"],
+      "icon": "build/icon.png"
     }
   }
 }

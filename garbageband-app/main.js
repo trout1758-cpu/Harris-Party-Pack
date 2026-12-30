@@ -1,4 +1,4 @@
-// Garbage Band — the game on its own, as a Windows app (Electron).
+// Garbage Band — the game on its own, as a desktop app (Electron).
 // Shows the game in its own window, serves the phone page to phones on the same
 // Wi-Fi, and keeps itself up to date: a new version is downloaded while the app is
 // open and goes in when it closes, or straight away from Settings > Update now.
@@ -10,6 +10,7 @@ const path = require('path');
 const { start } = require('./stage/server');
 
 const NAME = 'Garbage Band';
+const LINUX = process.platform === 'linux';
 const PAGE = '/games/garbageband/';
 // The pack uses 8080 to 8090. Songs people add and recordings are kept per address,
 // so this app needs a port that is its own every time.
@@ -47,12 +48,14 @@ function createWindow() {
 }
 
 // ---- updates ---------------------------------------------------------------------
-autoUpdater.autoDownload = false;
-autoUpdater.autoInstallOnAppQuit = true;
-// the release holds one installer, always the newest, so there's no older one to compare with
-autoUpdater.disableDifferentialDownload = true;
-autoUpdater.on('error', () => { /* each call below reports its own */ });
-autoUpdater.on('download-progress', (p) => { if (win) win.webContents.send('pack:progress', { step: 'download', bytes: p.transferred }); });
+if (!LINUX) {
+  autoUpdater.autoDownload = false;
+  autoUpdater.autoInstallOnAppQuit = true;
+  // the release holds one installer, always the newest, so there's no older one to compare with
+  autoUpdater.disableDifferentialDownload = true;
+  autoUpdater.on('error', () => { /* each call below reports its own */ });
+  autoUpdater.on('download-progress', (p) => { if (win) win.webContents.send('pack:progress', { step: 'download', bytes: p.transferred }); });
+}
 
 function friendly(e) {
   const m = String((e && e.message) || e);
@@ -61,8 +64,9 @@ function friendly(e) {
 }
 
 function setupIpc() {
-  ipcMain.handle('pack:info', () => ({ app: app.getVersion(), platform: 'windows' }));
+  ipcMain.handle('pack:info', () => ({ app: app.getVersion(), platform: process.platform }));
   ipcMain.handle('pack:check', async (e, quiet) => {
+    if (LINUX) return { ok: false, error: 'Linux builds update through a newer package from the Releases page.' };
     try {
       const r = await autoUpdater.checkForUpdates();
       const fresh = !!r && r.isUpdateAvailable;
@@ -71,6 +75,7 @@ function setupIpc() {
     } catch (err) { return { ok: false, error: friendly(err) }; }
   });
   ipcMain.handle('pack:installApp', async () => {
+    if (LINUX) return { ok: false, error: 'Linux builds update through a newer package from the Releases page.' };
     try {
       await autoUpdater.downloadUpdate();
       // a moment for the page to say so, then: quiet install, and open again after

@@ -3,6 +3,8 @@
   "productName": "Harris Party Pack",
   "version": "1.0.1",
   "description": "Harris Party Pack: card and board games for the big screen, with phones as controllers",
+  "homepage": "https://github.com/rodhuffaker/Harris-Party-Pack",
+  "desktopName": "harris-party-pack",
   "main": "main.js",
   "private": true,
   "license": "UNLICENSED",
@@ -10,7 +12,8 @@
     "start": "electron .",
     "test": "node test/run.js",
     "dist:win": "electron-builder --win --publish never",
-    "dist:mac": "electron-builder --mac --publish never"
+    "dist:mac": "electron-builder --mac --publish never",
+    "dist:linux": "electron-builder --linux AppImage deb --x64 --publish never"
   },
   "devDependencies": {
     "electron": "45.3.2",
@@ -36,6 +39,14 @@
       "artifactName": "HarrisPartyPack-Setup-${version}.exe"
     },
     "portable": { "artifactName": "HarrisPartyPack-Portable-${version}.exe" },
+    "linux": {
+      "category": "Game",
+      "maintainer": "Harris Party Pack",
+      "syncDesktopName": true,
+      "target": ["AppImage", "deb"],
+      "icon": "build/icon.png",
+      "artifactName": "HarrisPartyPack-${version}-${arch}.${ext}"
+    },
     "mac": {
       "icon": "build/icon.png",
       "category": "public.app-category.board-games",

@@ -49,13 +49,13 @@ Songs are in `web/games/garbageband/js/songs.js`, written as notes and beats: `E
 
 **Add a song** in the lobby shows a code for a page (`add/`) where a phone or computer can type a tune, with chords for the two harmony parts, or read a MIDI file. The big screen checks the song and keeps it in its own storage (up to 12). It never leaves that device, so it's the place for songs that can't be published here.
 
-## On its own, for Windows
+## On its own, for Windows and Linux
 
-`garbageband-app/` packages this game by itself as a Windows app: one installer, [GarbageBand-Setup.exe](https://github.com/trout1758-cpu/harris-party-pack/releases/download/garbage-band-latest/GarbageBand-Setup.exe). It has no copy of the game: `stage.js` gathers it from `web/`, leaving out anything between `<pack-only>` marks in `songs.js` (songs that shouldn't be handed out). Real chimes starts switched off there.
+`garbageband-app/` packages this game by itself. It has no copy of the game: `stage.js` gathers it from `web/`, leaving out anything between `<pack-only>` marks in `songs.js` (songs that shouldn't be handed out). Real chimes starts switched off there. Run `npm run dist` in `garbageband-app/` for the Windows installer, or `npm run dist:linux` for an x64 AppImage and Debian package.
 
-Every change to the game on `main` is built, installed and updated on a real Windows machine by `.github/workflows/garbageband.yml`, then put on the `garbage-band-latest` release. Installed copies look there when they start, fetch a newer version while they're open and switch to it when they close (or straight away with **Settings > Update now**).
+Every change to the game on `main` is built by `.github/workflows/garbageband.yml` and put on the `garbage-band-latest` release. Windows copies update themselves; Linux users install a newer package from Releases.
 
-The release has to stay public for that. Before this repository goes private, publish a version whose `build.publish.url` in `garbageband-app/package.json` points somewhere that is; copies that never pick that version up stop updating.
+The Windows release has to stay public for its updater. Before this repository goes private, publish a version whose `build.publish.url` in `garbageband-app/package.json` points somewhere public; copies that never pick that version up stop updating.
 
 ## Files
 

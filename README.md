@@ -20,7 +20,7 @@ More games are on the way; each one lives in its own folder (see [Adding a game]
 
 ### Windows
 
-1. Open the **[Releases page](https://github.com/trout1758-cpu/Harris-Party-Pack/releases/latest)** and download **`HarrisPartyPack-Setup-<version>.exe`** (or the **Portable** exe, which runs from anywhere without installing).
+1. Open the **[Releases page](https://github.com/rodhuffaker/Harris-Party-Pack/releases/latest)** and download **`HarrisPartyPack-Setup-<version>.exe`** (or the **Portable** exe, which runs from anywhere without installing).
 2. Run it. Windows may say it "protected your PC" because the app isn't code-signed: click **More info → Run anyway**. It adds **Harris Party Pack** to the desktop and Start menu.
 3. The first time it starts, Windows asks whether to allow network access: click **Allow**, so phones can connect.
 
@@ -28,16 +28,25 @@ Only want Garbage Band? It also comes [as an app of its own](docs/games/garbageb
 
 ### Mac
 
-1. From the same **[Releases page](https://github.com/trout1758-cpu/Harris-Party-Pack/releases/latest)**, download **`HarrisPartyPack-<version>-Mac.dmg`** (one download for Intel and Apple Silicon Macs).
+1. From the same **[Releases page](https://github.com/rodhuffaker/Harris-Party-Pack/releases/latest)**, download **`HarrisPartyPack-<version>-Mac.dmg`** (one download for Intel and Apple Silicon Macs).
 2. Open it and drag **Harris Party Pack** to **Applications**.
 3. The app isn't signed with an Apple developer certificate, so the first time you open it macOS says it can't check it for malware. Click **Done**, then open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. After that it opens normally.
 4. When macOS asks whether the app may accept incoming network connections, click **Allow**, so phones can connect.
+
+### Linux
+
+The Linux app includes the whole game shelf. From the [Releases page](https://github.com/rodhuffaker/Harris-Party-Pack/releases/latest), download either:
+
+- **`.AppImage`** for a portable app. Make it executable in file properties, or run `chmod +x HarrisPartyPack-*.AppImage`, then open it.
+- **`.deb`** for Debian, Ubuntu and compatible systems. Open it in your package installer.
+
+The app serves games and phone controllers over your local Wi-Fi. Allow Harris Party Pack through your firewall so phones can connect. Updates to games are available from **Settings → Check for updates**; install a newer Linux app package from Releases when the app itself has a new version.
 
 ### Android tablet or Android TV
 
 The tablet (or TV) becomes the big screen; phones join it over Wi-Fi the same way.
 
-1. On the tablet, open **https://github.com/trout1758-cpu/Harris-Party-Pack/releases/download/android-latest/HarrisPartyPack.apk** in Chrome. GitHub rebuilds it whenever a game changes, so this link always gets the newest version.
+1. On the tablet, open **https://github.com/rodhuffaker/Harris-Party-Pack/releases/download/android-latest/HarrisPartyPack.apk** in Chrome. GitHub rebuilds it whenever a game changes, so this link always gets the newest version.
 2. Open the downloaded file. The first time, Android asks you to allow Chrome to install apps: turn that on. If Play Protect warns about an unknown app, tap **More details → Install anyway**.
 3. Open **Harris Party Pack**. Put the tablet and the phones on the **same Wi-Fi** (or turn on the tablet's hotspot and join it with the phones).
 
@@ -46,7 +55,7 @@ The TV remote moves a yellow highlight between the buttons, **OK** presses, and 
 
 ### Android phones: Harris Party Pad
 
-The controller as an app (optional; the browser works the same). Install **https://github.com/trout1758-cpu/Harris-Party-Pack/releases/download/pad-latest/HarrisPartyPad.apk** on the phone, the same way as above. It asks for a name once, finds the party pack on the Wi-Fi and joins whichever game is on, as the same player every time.
+The controller as an app (optional; the browser works the same). Install **https://github.com/rodhuffaker/Harris-Party-Pack/releases/download/pad-latest/HarrisPartyPad.apk** on the phone, the same way as above. It asks for a name once, finds the party pack on the Wi-Fi and joins whichever game is on, as the same player every time.
 
 ### The phone as the TV remote
 
@@ -67,9 +76,9 @@ The script starts a small local server and opens the home screen in Chrome or Ed
 
 Open **Settings** (top right of the home screen, or in any game's lobby) and press **Check for updates**, then **Update now**.
 
-- **Windows and Mac:** the app downloads the newest version of every game from GitHub and restarts the page in a second. You don't need to reinstall the app when a game changes. It also checks quietly a few seconds after it starts and tells you when there's an update (turn that off in Settings).
+- **Windows, Mac and Linux:** the app downloads the newest version of every game from GitHub and restarts the page in a second. You don't need to reinstall the app when a game changes. It also checks quietly a few seconds after it starts and tells you when there's an update (turn that off in Settings).
   The app itself only needs reinstalling when Settings says a new *app* version is out; it links you to the Releases page.
-- **Android:** when there's a new build of the app, **Update now** downloads it and Android asks you to confirm (**Install**); then open the app again. The very first time, Android asks you to let Harris Party Pack install apps: turn on **Allow from this source**, come back and press Update now again. (When only the games changed and the new app build isn't ready yet, Update now just updates the games, as on Windows and Mac.)
+- **Android:** when there's a new build of the app, **Update now** downloads it and Android asks you to confirm (**Install**); then open the app again. The very first time, Android asks you to let Harris Party Pack install apps: turn on **Allow from this source**, come back and press Update now again. (When only the games changed and the new app build isn't ready yet, Update now just updates the games, as on Windows, Mac and Linux.)
 
 If an update ever causes trouble, **Settings → Undo game updates** goes back to the games that came with the app.
 
