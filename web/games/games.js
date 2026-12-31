@@ -77,8 +77,8 @@ window.PACK_GAMES = [
     minutes: '5–15',
     tagline: 'Masked heroes on the run. Fall off the screen and you’re out.',
     about: 'Design a masked hero that’s all yours, then race over the rooftops, through a villain’s lair and around a museum after dark. Trip each other with banana peels and homing missiles, and swing over the gaps on your grapple. The screen follows whoever’s in front, and the last one on it wins.',
-    cover: 'games/speedybois/cover.svg',
-    box: { bg: '#7a1420', edge: '#2b1036', ink: '#f2b630', font: "Limelight, Bungee, Rubik, sans-serif" },
+    cover: 'games/speedybois/cover.jpg',
+    box: { bg: '#174a92', edge: '#0a1a3c', ink: '#ffc83c', font: "Bangers, Bungee, Rubik, sans-serif" },
   },
   {
     id: 'tidefall',

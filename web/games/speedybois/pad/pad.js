@@ -72,9 +72,9 @@
   // ---- the closet --------------------------------------------------------------------------------------
   const TABS = {
     mask: ['Mask', ['mask', 'maskC', 'crest', 'eyes', 'eyeC']], face: ['Face', ['jaw', 'mouth', 'skin']], hair: ['Hair', ['hair', 'hairC']], hat: ['Hat', ['hat', 'hatC']],
-    suit: ['Suit', ['suit', 'suitC', 'suitC2', 'legs', 'gloves', 'build']], emblem: ['Emblem', ['emblem', 'num', 'emblemC', 'belt']], back: ['Cape', ['back', 'backC']], more: ['Moves', ['trail', 'dance']],
+    suit: ['Suit', ['suit', 'suitC', 'suitC2', 'legs', 'gloves', 'shoes', 'build']], emblem: ['Emblem', ['emblem', 'num', 'emblemC', 'belt']], back: ['Cape', ['back', 'backC']], more: ['Moves', ['trail', 'dance']],
   };
-  const TITLES = { mask: 'Mask', maskC: 'Color', crest: 'Ears and horns', eyes: 'Eyes', eyeC: 'Eye color', jaw: 'Jaw', mouth: 'Mouth', skin: 'Skin', hair: 'Hair', hairC: 'Color', hat: 'Hat', hatC: 'Color', suit: 'Suit', suitC: 'Color', suitC2: 'Second color', legs: 'Legs', gloves: 'Gloves and boots', build: 'Build', emblem: 'Emblem', num: 'Number', emblemC: 'Emblem and belt color', belt: 'Belt', back: 'Cape and gear', backC: 'Color', trail: 'Speed trail', dance: 'Victory move' };
+  const TITLES = { mask: 'Mask', maskC: 'Color', crest: 'Ears and horns', eyes: 'Eyes', eyeC: 'Eye color', jaw: 'Jaw', mouth: 'Mouth', skin: 'Skin', hair: 'Hair', hairC: 'Color', hat: 'Hat', hatC: 'Color', suit: 'Suit', suitC: 'Color', suitC2: 'Second color', legs: 'Legs', gloves: 'Gloves and boots', shoes: 'Shoes', build: 'Build', emblem: 'Emblem', num: 'Number', emblemC: 'Emblem and belt color', belt: 'Belt', back: 'Cape and gear', backC: 'Color', trail: 'Speed trail', dance: 'Victory move' };
   function keep() { PHONE.store.set(KEY, JSON.stringify(S.look)); }
   let sayAt = 0;
   function changeLook(part, v) {
@@ -107,6 +107,7 @@
   }
   function thumb(cv, part, v) {
     const g = cv.getContext('2d'), l = { ...S.look, [part]: v };
+    if (part === 'shoes') { g.save(); g.translate(58, 122); g.scale(3.4, 3.4); LOOK.draw(g, { ...l, back: 'none' }, 'stand', { t: 0.2 }); g.restore(); return; }
     g.save();
     if (part === 'trail') { trailPic(g, v); g.restore(); return; }
     if (['mask', 'eyes', 'mouth', 'jaw', 'crest', 'hair', 'hat'].includes(part)) {
@@ -116,16 +117,21 @@
       if (part === 'jaw') l.mask = l.mask === 'full' ? 'full' : 'domino';
       const s = part === 'eyes' || part === 'mouth' ? 2 : part === 'hat' || part === 'crest' ? 1.35 : 1.6;
       g.translate(66, part === 'hat' || part === 'crest' ? 88 : part === 'eyes' || part === 'mouth' ? 68 : 76); g.scale(s, s);
-      LOOK.head(g, l, { t: 0.1, rim: '#ffffff60' });
+      LOOK.head(g, l, { t: 0.1, rim: '#ffffff60', thin: 0.5 });
     } else {
       const top = part === 'suit' || part === 'emblem' || part === 'belt', s = part === 'emblem' ? 3 : top ? 2 : part === 'back' ? 0.95 : v === 'flip' ? 0.8 : v === 'fist' ? 0.92 : 1.05;
       g.translate(part === 'back' ? 92 : 64, part === 'emblem' ? 284 : top ? 206 : 128); g.scale(s, s);
       if (top) { l.back = 'none'; }
-      LOOK.draw(g, l, part === 'dance' ? 'dance:' + v : top ? 'dance:fist' : part === 'back' ? 'run' : 'stand', { t: part === 'dance' ? 0.33 : top ? 0.66 : 0.2, run: 1.1, v: part === 'back' ? 0.8 : 0, rim: '#ffffff60' });
+      LOOK.draw(g, l, part === 'dance' ? 'dance:' + v : top ? 'dance:fist' : part === 'back' ? 'run' : 'stand', { t: part === 'dance' ? 0.33 : top ? 0.66 : 0.2, run: 1.1, v: part === 'back' ? 0.8 : 0, rim: '#ffffff60', thin: 0.5 });
     }
     g.restore();
   }
   function trailPic(g, v) {
+    if (v === 'streaks' || v === 'ribbon') {
+      const q = g.createLinearGradient(120, 0, 10, 0); q.addColorStop(0, v === 'ribbon' ? '#e8506a' : '#d8f6ff'); q.addColorStop(1, '#ffffff00'); g.strokeStyle = q; g.lineCap = 'round';
+      if (v === 'ribbon') { g.lineWidth = 20; g.beginPath(); g.moveTo(118, 58); g.bezierCurveTo(86, 30, 60, 106, 14, 74); g.stroke(); g.lineWidth = 3; g.strokeStyle = '#fff'; g.stroke(); } else for (let i = 0; i < 6; i++) { g.lineWidth = 4 + (i % 3) * 3; g.beginPath(); g.moveTo(120, 22 + i * 18); g.lineTo(22 + ((i * 37) % 40), 22 + i * 18); g.stroke(); }
+      return;
+    }
     const c = { smoke: '#b9bccb', fire: '#ff8a2b', lightning: '#8fe9ff', shadow: '#12101f', stars: '#ffd84d', cash: '#6fbf76', cards: '#f8f3e6', feathers: '#1d1f30' }[v];
     for (const [x, y, r] of [[36, 90, 0.6], [68, 56, 1], [100, 94, 0.75]]) {
       g.save(); g.translate(x, y); g.scale(r * 26, r * 26); g.fillStyle = c; g.strokeStyle = LOOK.INK; g.lineWidth = 0.14; g.lineJoin = 'round'; g.beginPath();
@@ -185,7 +191,7 @@
     $('rename').blur(); $('rename-form').classList.add('hidden'); $('my-name').classList.remove('hidden');
   });
 
-  function headOn(cv, look, px) { cv.width = cv.height = px; const g = cv.getContext('2d'); g.translate(px * 0.48, px * 0.68); g.scale(px / 100, px / 100); LOOK.head(g, look, { t: 0, rim: '#ffffff50' }); }
+  function headOn(cv, look, px) { cv.width = cv.height = px; const g = cv.getContext('2d'); g.fillStyle = '#2f86d2'; g.fillRect(0, 0, px, px); LOOK.bust(g, look, px); }
 
   // your runner, big, trying it all on
   function animate(now) {
@@ -201,7 +207,7 @@
     g.fillStyle = '#0b0c1660'; g.beginPath(); g.ellipse(0, 0, s * 34, s * 5, 0, 0, 7); g.fill();
     g.scale(s, s);
     const dance = S.tab === 'more' || now - (S.show || -9e9) < 1800, run = S.tab === 'back';
-    LOOK.draw(g, S.look, dance ? 'dance:' + S.look.dance : run ? 'run' : 'stand', { t, run: t * 11, v: run ? 0.8 : 0.1, rim: '#ffd98a' });
+    LOOK.draw(g, S.look, dance ? 'dance:' + S.look.dance : run ? 'run' : 'stand', { t, run: t * 11, v: run ? 0.8 : 0.1, rim: '#fff4dc', thin: 0.42 });
     g.restore();
   }
   requestAnimationFrame(animate);

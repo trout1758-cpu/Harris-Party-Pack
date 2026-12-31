@@ -6,11 +6,13 @@ A running race for up to **6** around a looping track seen from the side. The ca
 
 ## Your runner
 
-Everyone designs their own masked hero on their phone: mask, ears or horns, eyes, jaw, mouth, hair, hat, suit, emblem (or a number), belt, build, a cape or other gear, a speed trail and a victory move, all in any of 20 colors. It shows on the big screen as it changes. The phone keeps it (`sb-look2`), and the big screen remembers it for that player too (`sb-looks2`), so it comes back every time.
+Everyone designs their own masked hero on their phone: mask, ears or horns, eyes, jaw, mouth, hair, hat, suit, shoes, emblem (or a number), belt, build, a cape or other gear, a speed trail and a victory move, all in any of 23 colors. It shows on the big screen as it changes. The phone keeps it (`sb-look2`), and the big screen remembers it for that player too (`sb-looks2`), so it comes back every time.
 
 ## The look
 
-Night-time spy thriller, in the spirit of old superhero cartoons: angular masked heroes, capes, long shadows, stepped skyscrapers against a red sky. Every hero, emblem, place and item is our own design. `LOOK.draw` takes a `rim` color: each runner is drawn twice, first a little fatter in their player color, so dark suits stand out against dark streets.
+A polished comic: a sunset city of brick, cranes and water towers, floors seen a little from above with a hazard stripe along the edge, glowing blue pads and ropes, and athletic masked heroes with soft shading under dark outlines. It follows two pictures Nathan picked (2026-12-31); every hero, emblem, place and item is our own design. Titles, names and numbers are in Bangers, on slanted navy plates with a light blue edge. `LOOK.draw` takes a `rim` color: a thin light outline that keeps dark suits readable.
+
+During a race each runner has a card (portrait, place, item, and a bar that fills with rounds won), and a strip shows the lap, the time and how far round everyone is.
 
 ## Moves
 
@@ -19,7 +21,7 @@ Night-time spy thriller, in the spirit of old superhero cartoons: angular masked
 | Run | left side: stick | left stick, D-pad | A, D |
 | Jump (hold: higher; only off a floor or a wall; hold into a wall: slide down it slowly; jump there: kick off) | Jump | bottom button | W, Space |
 | Slide (under low walls, faster downhill, ducks a Swap Claw) | Slide | left shoulder or trigger, stick down | S |
-| Grapple (hold on to striped ceilings, let go on the way up) | Grapple | left button, right shoulder or trigger | K |
+| Grapple (hold on to beams with gold rings, let go on the way up) | Grapple | left button, right shoulder or trigger | K |
 | Item | Item | right or top button | L |
 
 - A thumb can roll from one button to the next without lifting.
@@ -31,12 +33,12 @@ Night-time spy thriller, in the spirit of old superhero cartoons: angular masked
 - The frame starts to close in after the first runner is out, or after 40 seconds. After two minutes whoever is in front wins.
 - Below and above the screen there's a moment to catch up, since springs throw the leader up fast. At the sides there isn't.
 - Floor switches shut a gate behind you for a few seconds; the way over the top is always open.
-- Spikes, bananas, crates, the missile and the wrecking ball knock a runner down for a second. After that nothing can for a moment.
+- Laser beams, bananas, crates, the missile and the wrecking ball knock a runner down for a second. After that nothing can for a moment.
 - A phone that drops out never stops the race: the CPU runs for it until it's back. Someone who joins during a match is in from the next round.
 
 ## Items
 
-One at a time, from the ? briefcases. Runners at the back get the stronger ones.
+One at a time, from the glowing ? cubes. Runners at the back get the stronger ones.
 
 | Item | What it does |
 | --- | --- |
@@ -62,7 +64,8 @@ js/world.js    the race: running, jumping, the grapple, items, the camera, who's
 js/tracks.js   the tracks
 js/bot.js      CPU runners
 js/look.js     every part of a runner, and drawing them, about seven heads tall (phones use it too)
-js/render.js   the picture (canvas 2D) and the items' art
+js/scene.js    the places: skies, walls, floors and props, painted once in pieces and kept
+js/render.js   the picture (canvas 2D): runners, pads, items and their art
 js/pads.js     game controllers and the keyboard
 js/sound.js    sound effects, made with Web Audio     js/songs.js  the music
 js/tv.js       the big screen: lobby, rounds, scores
