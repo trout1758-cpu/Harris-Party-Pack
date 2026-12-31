@@ -174,7 +174,7 @@
   }
 
   // ---- controllers on the big screen ---------------------------------------------------------------
-  const EDIT = [['mask', 'Mask'], ['maskC', 'Mask color'], ['crest', 'Ears and horns'], ['eyes', 'Eyes'], ['eyeC', 'Eye color'], ['jaw', 'Jaw'], ['mouth', 'Mouth'], ['skin', 'Skin'], ['hair', 'Hair'], ['hairC', 'Hair color'], ['hat', 'Hat'], ['hatC', 'Hat color'], ['suit', 'Suit'], ['suitC', 'Suit color'], ['suitC2', 'Second color'], ['legs', 'Legs'], ['gloves', 'Gloves and boots'], ['build', 'Build'], ['emblem', 'Emblem'], ['num', 'Number'], ['emblemC', 'Emblem color'], ['belt', 'Belt'], ['back', 'Cape and gear'], ['backC', 'Cape color'], ['trail', 'Trail'], ['dance', 'Victory move']];
+  const EDIT = [['mask', 'Mask'], ['maskC', 'Mask color'], ['crest', 'Ears and horns'], ['eyes', 'Eyes'], ['eyeC', 'Eye color'], ['jaw', 'Jaw'], ['mouth', 'Mouth'], ['skin', 'Skin'], ['hair', 'Hair'], ['hairC', 'Hair color'], ['hat', 'Hat'], ['hatC', 'Hat color'], ['suit', 'Suit'], ['suitC', 'Suit color'], ['suitC2', 'Second color'], ['legs', 'Legs'], ['gloves', 'Gloves and boots'], ['shoes', 'Shoes'], ['build', 'Build'], ['emblem', 'Emblem'], ['num', 'Number'], ['emblemC', 'Emblem color'], ['belt', 'Belt'], ['back', 'Cape and gear'], ['backC', 'Cape color'], ['trail', 'Trail'], ['dance', 'Victory move']];
   function localPads() {
     PADS.racing = S.phase === 'race';
     for (const d of PADS.poll().values()) {
@@ -315,32 +315,34 @@
     g.setTransform(1, 0, 0, 1, 0, 0);
     shown += 0.05;
     R.backdrop(shown, 12);
-    const floor = H * 0.915;
-    g.fillStyle = th.ground; g.fillRect(0, floor, W, H - floor);
-    g.fillStyle = th.top; g.fillRect(0, floor, W, H * 0.022); g.fillStyle = th.topDark; g.fillRect(0, floor + H * 0.022, W, H * 0.007);
-    g.fillStyle = LOOK.INK; g.fillRect(0, floor - H * 0.004, W, H * 0.006);
+    const floor = H * 0.9, u = H / 100; // the edge of a roof, seen a little from above
+    const face = g.createLinearGradient(0, floor - 3.4 * u, 0, floor + 2 * u); face.addColorStop(0, th.topDark); face.addColorStop(1, LOOK.mix(th.top, '#ffffff', 0.15)); g.fillStyle = face; g.fillRect(0, floor - 3.4 * u, W, 5.4 * u);
+    g.strokeStyle = th.topDark; g.lineWidth = 0.35 * u; g.beginPath(); for (let x = 0; x < W; x += 24 * u) { g.moveTo(x + 2.4 * u, floor - 3.4 * u); g.lineTo(x, floor + 2 * u); } g.stroke();
+    g.fillStyle = th.stripe; g.fillRect(0, floor + 2 * u, W, 2.8 * u); g.fillStyle = '#26202b'; for (let x = -4 * u; x < W; x += 5 * u) { g.beginPath(); g.moveTo(x + 2.6 * u, floor + 2 * u); g.lineTo(x + 5 * u, floor + 2 * u); g.lineTo(x + 2.4 * u, floor + 4.8 * u); g.lineTo(x, floor + 4.8 * u); g.fill(); }
+    g.fillStyle = th.steel; g.fillRect(0, floor + 4.8 * u, W, H); g.fillStyle = LOOK.INK; for (const y of [-3.6, 1.9, 4.7, 6]) g.fillRect(0, floor + y * u, W, 0.35 * u);
     const all = field(), s = H * 0.0027 * Math.min(1, 7.5 / Math.max(5, all.length));
     all.forEach((p, i) => {
       g.save(); g.translate(spotX(i, all.length) * k, floor); g.globalAlpha = p.cpu || p.online ? 1 : 0.4;
       g.scale(s, s);
       const hop = p.look !== p.shown ? (p.shown = p.look, p.hop = T) : p.hop;
-      LOOK.draw(g, p.look, T - (hop || -9) < 0.9 ? 'dance:' + p.look.dance : 'stand', { t: T + i * 0.7, v: 0.15, rim: p.color });
+      g.fillStyle = '#160c1a50'; g.beginPath(); g.ellipse(0, 1, 34, 4.5, 0, 0, 7); g.fill();
+      LOOK.draw(g, p.look, T - (hop || -9) < 0.9 ? 'dance:' + p.look.dance : 'stand', { t: T + i * 0.7, v: 0.15, rim: LOOK.mix(p.color, '#fff4dc', 0.35), thin: 0.42 });
       g.restore();
     });
   }
   function drawChamp() {
     const g = R.g, W = R.cv.width, H = R.cv.height, p = who(S.champ);
     g.setTransform(1, 0, 0, 1, 0, 0);
-    g.fillStyle = '#0b0c16c4'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#0a1a3cd0'; g.fillRect(0, 0, W, H);
     if (!p) return;
     g.save(); g.translate(W * 0.33, H * 0.9);
     g.rotate(T * 0.25);
-    for (let i = 0; i < 12; i++) { g.rotate(Math.PI / 6); g.fillStyle = i % 2 ? p.color + '40' : '#f2b63030'; g.beginPath(); g.moveTo(0, 0); g.lineTo(-H * 0.2, -H * 1.3); g.lineTo(H * 0.2, -H * 1.3); g.fill(); }
+    for (let i = 0; i < 12; i++) { g.rotate(Math.PI / 6); g.fillStyle = i % 2 ? '#5db8f738' : '#3b7fd020'; g.beginPath(); g.moveTo(0, 0); g.lineTo(-H * 0.2, -H * 1.3); g.lineTo(H * 0.2, -H * 1.3); g.fill(); }
     g.restore();
     g.save(); g.translate(W * 0.33, H * 0.92);
     g.fillStyle = p.color; g.strokeStyle = LOOK.INK; g.lineWidth = H * 0.008; g.beginPath(); g.ellipse(0, 0, H * 0.27, H * 0.045, 0, 0, 7); g.fill(); g.stroke();
     g.scale(H * 0.0058, H * 0.0058);
-    LOOK.draw(g, p.look, 'dance:' + p.look.dance, { t: T, v: 0.35, rim: p.color });
+    LOOK.draw(g, p.look, 'dance:' + p.look.dance, { t: T, v: 0.35, rim: LOOK.mix(p.color, '#fff4dc', 0.35), thin: 0.42 });
     g.restore();
   }
 
@@ -371,8 +373,8 @@
   function headOn(cv, look, px = 72) {
     cv.width = cv.height = px;
     const g = cv.getContext('2d');
-    g.translate(px * 0.48, px * 0.68); g.scale(px / 100, px / 100);
-    LOOK.head(g, look, { t: 0, rim: '#ffffff50' });
+    const q = g.createRadialGradient(px / 2, px * 0.4, 0, px / 2, px / 2, px * 0.6); q.addColorStop(0, '#4aa8ee'); q.addColorStop(1, '#174a92'); g.fillStyle = q; g.fillRect(0, 0, px, px);
+    LOOK.bust(g, look, px);
   }
   function itemOn(cv, item, px = 72) {
     cv.width = cv.height = px;
@@ -400,26 +402,42 @@
     $('tracks').innerHTML = ['any', ...SB.TRACKS].map((id) => `<button class="track" role="radio" data-track="${id}"><canvas width="300" height="150"></canvas>${id === 'any' ? 'Surprise me' : esc(SB.TRACK_NAMES[id])}</button>`).join('');
     for (const b of $('tracks').children) {
       const g = b.firstChild.getContext('2d'), id = b.dataset.track;
-      if (id === 'any') { g.fillStyle = '#8e1a24'; g.fillRect(0, 0, 300, 150); g.fillStyle = '#f2b630'; g.font = '400 120px Limelight, serif'; g.textAlign = 'center'; g.fillText('?', 150, 122); continue; }
-      const t = SB.track(id), th = SB.THEMES[t.theme], k = Math.min(300 / t.w, 150 / t.h);
-      const sky = g.createLinearGradient(0, 0, 0, 150); sky.addColorStop(0, th.sky[1]); sky.addColorStop(1, th.sky[2]); g.fillStyle = th.ground; g.fillRect(0, 0, 300, 150);
-      g.translate((300 - t.w * k) / 2, (150 - t.h * k) / 2); g.scale(k, k);
-      for (let y = 0; y < t.h; y++) for (let x = 0; x < t.w; x++) { const c = t.at(x, y); if (c !== SB.T.SOLID && c !== SB.T.HOOK) { g.fillStyle = y < t.h / 2 || t.theme === 'lair' ? sky : th.cave; g.fillRect(x, y, 1.1, 1.1); if (c === SB.T.LEDGE) { g.fillStyle = th.ledge; g.fillRect(x, y, 1.1, 1.1); } } if (c === SB.T.HOOK) { g.fillStyle = th.hook; g.fillRect(x, y, 1.1, 1.1); } }
-      g.fillStyle = th.top; for (let y = 1; y < t.h; y++) for (let x = 0; x < t.w; x++) if (t.at(x, y) === SB.T.SOLID && t.at(x, y - 1) === SB.T.AIR) g.fillRect(x, y, 1.1, 1);
+      if (id === 'any') { g.fillStyle = '#1c4f96'; g.fillRect(0, 0, 300, 150); g.fillStyle = '#ffc83c'; g.strokeStyle = LOOK.INK; g.lineWidth = 12; g.lineJoin = 'round'; g.font = 'italic 400 130px Bangers, sans-serif'; g.textAlign = 'center'; g.strokeText('?', 146, 122); g.fillText('?', 146, 122); continue; }
+      // a corner of the real thing
+      const t = SB.track(id), [x0, y0] = { rooftops: [55, 14.5], lair: [51, 42.5], museum: [62, 16.5] }[id], k = 13, sky = SB.Scene.sky(t.theme, 300, 150);
+      g.drawImage(sky.sky, 0, 0); for (const [c, , base] of sky.strips) g.drawImage(c, -20, 150 * base);
+      g.lineJoin = 'round'; g.save(); g.scale(k, k); g.translate(-x0, -y0);
+      for (let y = Math.floor(y0 / 8); y * 8 < y0 + 150 / k; y++) for (let x = Math.floor(x0 / 8); x * 8 < x0 + 300 / k; x++) { g.save(); g.beginPath(); g.rect(x * 8, y * 8, 8.05, 8.05); g.clip(); SB.Scene.chunk(g, t, x * 8, y * 8, 8, SB.SCENE_BITS); g.restore(); }
+      g.restore();
     }
   }
 
+  // ---- the race display: a card for each runner, and how far round the track everyone is
   let hudKey = '';
+  const TH = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
+  const RUNNER = '<svg viewBox="0 0 24 24"><path d="M15.500 1.8a2.3 2.3 0 1 1 0 4.6 2.3 2.3 0 0 1 0-4.6ZM8.500 6.300l4.700.7c.9.200 1.400.8 1.700 1.500l1 2.200 3.200.7-.5 1.900-4-.8-1.200-1.800-1.300 3.500 3 2.300.8 5.200-2.200.3-.8-4.300-3.700-2.500-1.700 3.300-4.900.6-.3-2.100 3.900-.6 2.900-7.300-2.300.4-1.300 2.700-1.900-.8 1.700-3.700Z" fill="currentColor"/></svg>';
   function drawHud() {
-    const w = S.w, on = S.phase === 'race';
-    $('hud').classList.toggle('hidden', !on);
+    const w = S.w, on = S.phase === 'race', el = $('hud'), map = $('map');
+    el.classList.toggle('hidden', !on); map.classList.toggle('hidden', !on);
     if (!on) { hudKey = ''; return; }
-    const key = w.runners.map((r) => `${r.id}${r.out}${r.item}${!!r.bomb}`).join();
-    if (key === hudKey) return;
-    hudKey = key;
-    const order = field().map((p) => w.runners.find((r) => r.id === p.id)).filter(Boolean);
-    $('hud').innerHTML = order.map((r) => { const p = who(r.id); return `<div class="chip${r.out ? ' out' : ''}" style="box-shadow:inset 0 0 0 .18vw ${p.color}"><canvas></canvas><div class="pips">${Array.from({ length: S.opt.wins }, (_, i) => `<i class="${i < (S.pts[r.id] || 0) ? 'on' : ''}"></i>`).join('')}</div><canvas class="it${r.item || r.bomb ? '' : ' hidden'}"></canvas></div>`; }).join('');
-    order.forEach((r, i) => { const c = $('hud').children[i].querySelectorAll('canvas'); headOn(c[0], who(r.id).look); itemOn(c[1], r.bomb ? 'boom' : r.item); });
+    const order = field().map((p) => w.runners.find((r) => r.id === p.id)).filter(Boolean), key = order.map((r) => r.id + (S.pts[r.id] || 0) + who(r.id).name).join() + S.opt.wins;
+    if (key !== hudKey) {
+      hudKey = key;
+      el.className = 'hud n' + order.length; map.className = 'map' + (order.length > 4 ? ' low' : '');
+      el.innerHTML = order.map((r) => { const p = who(r.id); return `<div class="chip" style="--c:${p.color}"><canvas class="face"></canvas><b class="nm">${esc(p.name)}</b><div class="plate"><span class="place"></span><canvas class="it"></canvas></div><div class="bar">${Array.from({ length: S.opt.wins }, (_, i) => `<i class="${i < (S.pts[r.id] || 0) ? 'on' : ''}"></i>`).join('')}</div></div>`; }).join('');
+      map.innerHTML = `<div class="lap"><b id="lap"></b><b id="time"></b></div><div class="line-box"><u></u>${order.map((r) => `<i style="color:${who(r.id).color}">${RUNNER}</i>`).join('')}</div>`;
+      order.forEach((r, i) => { headOn(el.children[i].querySelector('.face'), who(r.id).look, 132); r.shownItem = null; });
+    }
+    order.forEach((r, i) => {
+      const c = el.children[i], item = r.bomb ? 'boom' : r.item || '', n = w.place(r) - 1, pl = c.querySelector('.place');
+      c.classList.toggle('out', r.out);
+      if (r.shownItem !== item) { r.shownItem = item; itemOn(c.querySelector('.it'), item); }
+      const said = r.out ? 'Out' : TH[n]; if (pl.dataset.was !== said) { pl.dataset.was = said; pl.innerHTML = r.out ? 'Out' : `${n + 1}<sup>${TH[n].slice(1)}</sup>`; pl.classList.toggle('first', !n && !r.out); }
+      const m = map.querySelectorAll('.line-box i')[i]; m.style.left = 4 + 92 * (r.prog < 0 ? 0 : ((r.s / w.track.length) % 1 + 1) % 1) + '%'; m.style.display = r.out ? 'none' : '';
+    });
+    const L = w.leader(), lap = 'Lap ' + Math.max(1, Math.floor((L ? L.prog : 0) / w.track.length) + 1), t = Math.floor(w.t), time = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+    if ($('lap').textContent !== lap) $('lap').textContent = lap;
+    if ($('time').textContent !== time) $('time').textContent = time;
   }
 
   const rows = (list, fresh) => list.map((p) => `<li class="row"><canvas></canvas><b>${esc(p.name)}</b><span class="cups">${Array.from({ length: S.opt.wins }, (_, i) => `<i class="${i < (S.pts[p.id] || 0) ? 'on' : ''}${fresh === p.id && i === S.pts[p.id] - 1 ? ' new' : ''}"></i>`).join('')}</span></li>`).join('');
@@ -470,7 +488,7 @@
   PACK.gameBack({ where: () => (S.phase === 'lobby' ? 'lobby' : S.phase === 'over' ? 'end' : 'game'), end: toLobby });
 
   makeTracks();
-  if (document.fonts) Promise.all([document.fonts.load('20px Limelight'), document.fonts.load('700 20px Oswald')]).then(makeTracks).then(render);
+  if (document.fonts) Promise.all([document.fonts.load('20px Bangers'), document.fonts.load('700 20px Oswald')]).then(makeTracks).then(render);
   changed();
   MUSIC.play('lobby');
   connect();

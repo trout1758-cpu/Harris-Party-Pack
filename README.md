@@ -172,4 +172,4 @@ To run the desktop app from the repository: `cd app`, `npm install`, `npm start`
 
 ## Fonts
 
-Bungee, Black Ops One, Rubik, Abril Fatface, Limelight and Oswald (SIL Open Font License), and Special Elite and Permanent Marker (Apache License 2.0); see `web/shared/fonts/`. They're bundled so the pack works without internet.
+Bungee, Black Ops One, Rubik, Abril Fatface, Bangers and Oswald (SIL Open Font License), and Special Elite and Permanent Marker (Apache License 2.0); see `web/shared/fonts/`. They're bundled so the pack works without internet.
