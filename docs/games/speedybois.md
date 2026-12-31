@@ -17,7 +17,7 @@ Night-time spy thriller, in the spirit of old superhero cartoons: angular masked
 | | Phone, held sideways | Switch / Xbox / PlayStation | Keyboard (J joins) |
 | --- | --- | --- | --- |
 | Run | left side: stick | left stick, D-pad | A, D |
-| Jump (hold: higher; again in the air: second jump; against a wall: kick off) | Jump | bottom button | W, Space |
+| Jump (hold: higher; only off a floor or a wall; hold into a wall: slide down it slowly; jump there: kick off) | Jump | bottom button | W, Space |
 | Slide (under low walls, faster downhill, ducks a Swap Claw) | Slide | left shoulder or trigger, stick down | S |
 | Grapple (hold on to striped ceilings, let go on the way up) | Grapple | left button, right shoulder or trigger | K |
 | Item | Item | right or top button | L |

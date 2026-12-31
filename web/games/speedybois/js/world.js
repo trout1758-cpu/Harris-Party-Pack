@@ -13,7 +13,7 @@
   const C = SB.C = {
     STEP: 1 / 120, HW: 0.38, TALL: 1.6, LOW: 0.78,
     G: 46, FALL: 26, RUN: 12.5, ACC: 38, AIR: 30, BRAKE: 60,
-    JUMP: 15.2, JUMP2: 13.8, WALLX: 11, WALLY: 14.5, WALLFALL: 5,
+    JUMP: 20.2, WALLX: 11.5, WALLY: 19.5, WALLFALL: 3,
     BOOST: 19, SPRING: 30, SERUM: 17.5, CAR: 18,
     HOOK: 11, SWING: 15,
     STUN: 1.0, SAFE: 1.3,
@@ -59,7 +59,7 @@
       this.runners = runners.map((r, i) => ({
         id: r.id, i,
         x: s.x - i * 0.55 * s.dir, y: s.y, vx: 0, vy: 0, face: s.dir,
-        ground: true, ramp: 0, low: false, wall: 0, air: 1, coyote: 0, buffer: 0, lock: 0, cut: false,
+        ground: true, ramp: 0, low: false, wall: 0, grip: 0, gripAt: 0, coyote: 0, buffer: 0, lock: 0, cut: false,
         hook: null, miss: null, hookWait: 0,
         stun: 0, safe: 0, ice: 0, serum: 0, car: 0, tripped: '',
         item: null, bomb: null, itemWait: 0,
@@ -138,7 +138,7 @@
       if (r.fresh) { r.seen = { jumps: inp.jumps, items: inp.items, hooks: inp.hooks }; r.fresh = false; }
       const press = (k) => { const n = inp[k] !== r.seen[k]; r.seen[k] = inp[k]; return n; };
       const jumpNow = press('jumps'), itemNow = press('items'), hookNow = press('hooks');
-      for (const k of ['stun', 'safe', 'ice', 'serum', 'car', 'lock', 'coyote', 'buffer', 'hookWait', 'itemWait']) if (r[k] > 0) r[k] = Math.max(0, r[k] - dt);
+      for (const k of ['stun', 'safe', 'ice', 'serum', 'car', 'lock', 'grip', 'coyote', 'buffer', 'hookWait', 'itemWait']) if (r[k] > 0) r[k] = Math.max(0, r[k] - dt);
       if (r.miss && (r.miss.t -= dt) <= 0) r.miss = null;
       const can = !r.stun && !r.ice;
       const x = can ? clamp(inp.x || 0, -1, 1) : 0;
@@ -169,33 +169,32 @@
         } else if (Math.abs(x) > 0.15) {
           const go = Math.sign(x), want = go * top * Math.min(1, Math.abs(x) * 1.35);
           r.face = go;
-          if (r.vx * go < 0) r.vx = toward(r.vx, 0, (r.ground ? C.BRAKE : C.AIR * 1.3) * dt);
+          if (r.vx * go < 0) r.vx = toward(r.vx, 0, (r.ground ? C.BRAKE : C.AIR * 2.3) * dt);
           else if (Math.abs(r.vx) > Math.abs(want)) r.vx = toward(r.vx, want, (r.ground ? 7 : 3) * dt);
           else r.vx = toward(r.vx, want, (r.ground ? C.ACC : C.AIR) * (r.serum ? 1.7 : 1) * dt);
           if (r.ground && r.ramp && r.ramp * go < 0 && Math.abs(r.vx) < 17) r.vx += go * 9 * Math.abs(r.ramp) * dt; // downhill
         } else r.vx = toward(r.vx, 0, (r.ice ? 3 : r.stun ? 14 : r.ground ? C.BRAKE * 0.6 : 6) * dt);
 
         // ---- jumping
-        if (r.ground) { r.coyote = 0.1; r.air = 1; }
+        // Only off a floor or a wall, never in mid-air. Both forgive a press that's a moment late.
+        if (r.ground) { r.coyote = 0.1; r.grip = 0; } else if (r.wall) { r.grip = 0.13; r.gripAt = r.wall; }
         if (can && r.buffer) {
-          const free = !r.low || this.boxFree(r.x, r.y, C.TALL, r.ramp ? 0.6 : 0);
-          if ((r.ground || r.coyote) && free) { this.leap(r, C.JUMP, 'jump'); }
-          else if (r.wall && !r.ground && x * r.wall > 0 && this.lip(r)) this.leap(r, 11.5, 'jump2'); // over the top of a low wall
-          else if (r.wall && !r.ground) { r.vx = -r.wall * C.WALLX; r.face = -r.wall; r.lock = 0.16; this.leap(r, C.WALLY, 'walljump'); r.air = 1; }
-          else if (r.air > 0 && !r.ground && free) { r.air--; this.leap(r, C.JUMP2, 'jump2'); if (Math.abs(x) > 0.3 && r.vx * x < 0) r.vx = Math.sign(x) * 5; }
+          if (r.ground || r.coyote) { if (!r.low || this.boxFree(r.x, r.y, C.TALL, r.ramp ? 0.6 : 0)) this.leap(r, C.JUMP, 'jump'); }
+          else if (r.wall && x * r.wall > 0.3 && this.lip(r)) this.leap(r, 13, 'jump'); // shoulders over the edge: up and over it
+          else if (r.grip && !r.car && r.vy > -C.WALLY) { r.vx = -r.gripAt * C.WALLX; r.face = -r.gripAt; r.lock = 0.16; this.leap(r, C.WALLY, 'walljump'); } // going up faster than that already, off a spring: leave it be
         }
         if (r.cut && r.vy < -6 && !inp.jump) r.vy += C.G * 1.4 * dt;
         r.vy = Math.min(C.FALL + (inp.slide && !r.ground ? 6 : 0), r.vy + C.G * (inp.slide && !r.ground && can ? 1.7 : 1) * dt);
-        if (r.wall && !r.ground && r.vy > C.WALLFALL && can && x * r.wall > 0.3) r.vy = C.WALLFALL;
+        if (r.wall && !r.ground && r.vy > C.WALLFALL && can && !inp.slide && x * r.wall > 0.3) r.vy = toward(r.vy, C.WALLFALL, 170 * dt); // holding on to a wall
         this.slideBox(r, dt);
       }
       this.touch(r, can);
       r.pose = this.poseOf(r, x);
     }
 
-    // the wall beside a runner ends within reach
-    lip(r) { const x = Math.floor(r.x + r.wall * 0.7), y = Math.floor(r.y - 0.1); for (let j = y; j >= y - 2; j--) if (!this.solid(x, j) && !this.solid(x, j - 1)) return true; return false; }
-    leap(r, v, type) { r.vy = -v; r.ground = false; r.coyote = 0; r.buffer = 0; r.ramp = 0; r.cut = true; if (r.low && this.boxFree(r.x, r.y, C.TALL)) r.low = false; this.say(type, r); }
+    // the wall beside a runner ends no higher than the shoulders
+    lip(r) { const x = Math.floor(r.x + r.wall * 0.7), y = Math.floor(r.y - 1.4); return !this.solid(x, y) && !this.solid(x, y - 1); }
+    leap(r, v, type) { r.vy = -v; r.ground = false; r.coyote = 0; r.grip = 0; r.buffer = 0; r.ramp = 0; r.cut = true; if (r.low && this.boxFree(r.x, r.y, C.TALL)) r.low = false; this.say(type, r); }
 
     slideBox(r, dt) {
       const h = this.height(r);
@@ -245,7 +244,7 @@
           if (t === T.HOOK) {
             const len = Math.hypot(x - r.x, y - (r.y - 0.9));
             r.hook = { x, y: Math.floor(y) + 1, len: Math.max(2.2, len) };
-            r.air = 1; r.low = false;
+            r.low = false;
             const go = Math.max(Math.abs(r.vx), C.SWING);
             r.vx = r.face * go; r.vy = Math.min(r.vy, 6);
             r.ground = false;
@@ -262,7 +261,7 @@
     }
     letGo(r) {
       if (!r.hook) return;
-      r.hook = null; r.hookWait = 0.1; r.air = 1; r.cut = false;
+      r.hook = null; r.hookWait = 0.1; r.coyote = 0; r.grip = 0; r.cut = false;
       if (r.vy < 0) r.vy = Math.max(-16, r.vy * 1.08);
       this.say('unhook', r);
     }
@@ -296,7 +295,7 @@
       const hits = (o) => r.x + C.HW > o.x && r.x - C.HW < o.x + o.w && r.y > o.y && top < o.y + o.h;
       for (const s of this.track.spikes) if (!r.safe && !r.car && hits({ x: s.x + 0.1, y: s.y + 0.45, w: s.w - 0.2, h: 0.55 })) { this.knock(r, 'spikes'); r.vy = -7; r.ground = false; }
       for (const b of this.track.boosts) if (r.ground && hits({ x: b.x, y: b.y + 0.4, w: b.w, h: 0.7 })) { if (Math.abs(r.vx) < C.BOOST - 0.5 || r.vx * b.dir < 0) this.say('boost', r); r.vx = b.dir * Math.max(C.BOOST, r.vx * b.dir); r.face = b.dir; }
-      for (const b of this.track.springs) if (r.vy >= 0 && r.ground && hits({ x: b.x, y: b.y + 0.4, w: b.w, h: 0.7 })) { r.vy = -(b.v || C.SPRING); r.ground = false; r.ramp = 0; r.cut = false; r.air = 1; r.coyote = 0; if (b.vx !== undefined) r.vx = b.vx; b.hit = this.t; this.say('spring', r); }
+      for (const b of this.track.springs) if (r.vy >= 0 && r.ground && hits({ x: b.x, y: b.y + 0.4, w: b.w, h: 0.7 })) { r.vy = -(b.v || C.SPRING); r.ground = false; r.ramp = 0; r.cut = false; r.coyote = 0; r.grip = 0; if (b.vx !== undefined) r.vx = b.vx; b.hit = this.t; this.say('spring', r); }
       for (const g of this.gates) if (!g.shut && hits(g.pad)) {
         const box = { x: g.x, y: g.y, w: g.w, h: g.h };
         if (this.runners.some((q) => !q.out && q.x + 0.5 > box.x && q.x - 0.5 < box.x + box.w && q.y > box.y && q.y - 1.6 < box.y + box.h)) continue;

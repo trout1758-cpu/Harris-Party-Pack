@@ -59,24 +59,86 @@ for (const id of SB.TRACKS) {
   });
 }
 
-test('jumping: held goes higher than tapped, twice in the air goes higher still, never three times', () => {
-  const top = (hold, twice) => {
+test('jumping: held goes much higher than tapped, and a press in mid-air does nothing', () => {
+  const top = (hold, again) => {
     const w = world(['a']), i = idle();
     run(w, 0.1, { a: i });
-    let best = 0, n = 0;
+    let best = 0;
     i.jumps++; i.jump = true;
-    for (let k = 0; k < 1.5 / DT; k++) {
+    for (let k = 0; k < 0.8 / DT; k++) {
       if (k * DT > hold) i.jump = false;
-      if (twice && (k === 36 || k === 72)) { i.jumps++; i.jump = true; }
+      if (again && (k === 30 || k === 60)) { i.jumps++; i.jump = true; }
       w.step(DT, { a: i });
-      n += w.events.splice(0).filter((e) => e.type === 'jump2').length;
       best = Math.max(best, 30 - w.runners[0].y);
     }
-    return [best, n];
+    return best;
   };
-  const [tap] = top(0.04), [held] = top(1), [two, n] = top(1, true);
-  assert.ok(tap < held - 0.5 && held < two - 0.8, `${tap} ${held} ${two}`);
-  assert.equal(n, 1);
+  const tap = top(0.07), held = top(1), again = top(1, true);
+  assert.ok(held > 4 && held < 5, `held ${held}`);
+  assert.ok(tap > 2 && tap < held - 1, `tap ${tap}`);
+  assert.ok(Math.abs(again - held) < 0.01, `again ${again}`);
+});
+
+test('no jump after running off an edge, letting go of the rope or being thrown', () => {
+  const w = world(['a']), i = idle(), r = w.runners[0];
+  run(w, 0.1, { a: i });
+  r.y = 15; r.vy = 0; r.ground = false; run(w, 0.2, { a: i });
+  i.jumps++; i.jump = true; const vy = r.vy;
+  assert.ok(!run(w, 0.1, { a: i }).some((e) => /jump/.test(e.type)) && r.vy > vy);
+});
+
+test('pressing jump never spoils a spring: before, on or after it, beside a wall or not', () => {
+  const peak = (at, x) => {
+    const t = flat(); t.spring(60, 30, 34); if (x) t.fill(62, 8, 3, 22);
+    const w = world(['a'], t), i = idle(), r = w.runners[0];
+    w.step(DT, { a: i }); r.x = x || 61; r.y = 28; r.ground = false; r.vy = 0;
+    if (x) i.x = 1;
+    let best = 0, sprung = -1;
+    for (let k = 0; k < 2 / DT && !(r.vy > 0 && sprung >= 0); k++) {
+      if (sprung < 0 && r.vy < -20) sprung = k;
+      if (at < 0 ? sprung < 0 && r.y > 29 && !i.jumps : sprung >= 0 && k - sprung === at) { i.jumps++; i.jump = true; }
+      w.step(DT, { a: i }); best = Math.max(best, 30 - r.y);
+    }
+    assert.ok(i.jumps || at > 100, 'pressed');
+    return best;
+  };
+  const clean = peak(200);
+  for (const x of [0, 61.6]) for (const at of x ? [0, 5, 20, 40] : [-1, 0, 5, 20, 40]) assert.ok(peak(at, x) > clean - 0.4, `press ${at} x ${x}: ${peak(at, x)} of ${clean}`);
+});
+
+test('holding into a wall slows the fall, and jump kicks off it, up and away', () => {
+  const at = (x, press) => {
+    const t = flat(); t.fill(70, 5, 6, 25);
+    const w = world(['a'], t), i = idle(), r = w.runners[0];
+    w.step(DT, { a: i }); r.x = 69.6; r.y = 10; r.vy = 0; r.ground = false; i.x = x;
+    run(w, 0.6, { a: i });
+    const fell = r.y - 10, pose = r.pose, y = r.y;
+    if (!press) return { fell, pose };
+    i.x = press.x; run(w, press.wait || 0, { a: i }); i.jumps++; i.jump = true;
+    const seen = run(w, 0.3, { a: i });
+    return { up: y - r.y, away: 69.6 - r.x, seen: seen.map((e) => e.type) };
+  };
+  const free = at(0), held = at(1);
+  assert.ok(held.fell < 2.5 && free.fell > held.fell * 2.5, `${held.fell} ${free.fell}`);
+  assert.equal(held.pose, 'wall');
+  for (const p of [{ x: 1 }, { x: 0 }, { x: -1, wait: 0.06 }]) {
+    const k = at(1, p);
+    assert.ok(k.seen.includes('walljump') && k.up > 2.5 && k.away > 1.5, JSON.stringify([p, k]));
+  }
+});
+
+test('a wall jump works near the top of a wall too, and from wall to wall up a shaft', () => {
+  const t = flat(); t.fill(70, 27, 6, 3);
+  const w = world(['a'], t), i = idle(), r = w.runners[0];
+  w.step(DT, { a: i }); r.x = 69.6; r.y = 28.8; r.ground = false; r.coyote = 0; r.vy = 0; i.x = 1; run(w, 0.05, { a: i });
+  i.jumps++; i.jump = true;
+  assert.ok(run(w, 0.1, { a: i }).some((e) => e.type === 'walljump') && r.vx < 0);
+  const s = flat(); s.fill(60, 6, 4, 24).fill(70, 6, 4, 24);
+  const v = world(['a'], s), j = idle(), q = v.runners[0];
+  v.step(DT, { a: j }); q.x = 69.6; q.y = 29.9;
+  let n = 0;
+  for (let k = 0; k < 4 / DT; k++) { if (q.wall && !q.ground && q.vy > -4) { j.jumps++; j.jump = true; j.x = -q.wall; n++; } else if (q.ground) { j.x = 1; j.jumps++; j.jump = true; } v.step(DT, { a: j }); if (q.y < 12) break; }
+  assert.ok(q.y < 12, `got to ${q.y} in ${n}`);
 });
 
 test('sliding fits where standing doesn’t, and you can’t stand up under a low roof', () => {

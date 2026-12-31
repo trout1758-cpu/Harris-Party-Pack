@@ -50,9 +50,12 @@
         }
         for (const s of tr.spikes) if (Math.abs(s.y + 1 - r.y) < 2.2 && (dir > 0 ? s.x + s.w > r.x && s.x - r.x < look : s.x < r.x && r.x - s.x - s.w < look)) need = true;
         for (const q of w.things) if ((q.kind === 'banana' || q.kind === 'box') && Math.abs(q.y - r.y) < 1 && (q.x - r.x) * dir > 0 && (q.x - r.x) * dir < look && this.skill > 0.45) need = true;
+        // the way goes on higher up, across a gap
+        if (r.ground && to.y < r.y - 0.8 && !r.ramp && !this.rampTo(w, r, dir, 2) && !w.solid(Math.floor(r.x + dir * 1.2), Math.floor(r.y + 0.5))) need = high = true;
         if (need && r.ground) this.jump(high ? 0.45 : 0.3);
-        else if (!r.ground && need && r.vy > -3 && r.air > 0 && !r.wall) this.jump(0.3);
-        else if (!r.ground && r.wall && r.vy > -2 && (need || to.y < r.y - 1)) this.jump(0.3);
+        else if (!r.ground && r.wall && r.vy > 0) { // up it if that's the way, otherwise let go and drop
+          if (!hint('slide') && (to.y < r.y - 1 || w.lip(r))) this.jump(0.45); else i.x = 0;
+        }
       }
       i.jump = this.jumpFor > 0;
       // ---- items

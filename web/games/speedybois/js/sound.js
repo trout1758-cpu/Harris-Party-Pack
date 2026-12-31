@@ -35,7 +35,6 @@
   }
   const MAKE = {
     jump() { tone('triangle', 240, 470, 0.12, 0.17); hiss('bandpass', 900, 1700, 0.1, 0.07, 2); },
-    jump2() { tone('triangle', 350, 720, 0.13, 0.17); hiss('bandpass', 700, 2400, 0.18, 0.14, 1.6); },
     walljump() { tone('square', 300, 640, 0.12, 0.1); hiss('bandpass', 900, 500, 0.06, 0.2); },
     land() { hiss('lowpass', 500, 120, 0.09, 0.32); },
     slide() { hiss('bandpass', 1800, 700, 0.28, 0.14, 2); },

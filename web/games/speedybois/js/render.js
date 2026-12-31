@@ -279,6 +279,7 @@
       // the trail, when going faster than legs can
       const hot = r.serum > 0 || r.car > 0 || Math.abs(r.vx) > C.RUN + 2.2;
       if (hot && !r.ice) this.trail(p.look, r, s.run);
+      else if (r.pose === 'wall' && Math.random() < 0.4) this.bit(r.x + r.face * 0.36, r.y - 0.3 - Math.random() * 0.9, -r.face * 1.2, -1.2, '#ffffffcc', 0.3, 0.16);
       else if (r.pose === 'slide' && Math.abs(r.vx) > 4 && Math.random() < 0.6) this.bit(r.x - r.face * 0.6, r.y - 0.08, -r.vx * 0.1, -1.5, '#ffffffcc', 0.3, 0.17);
       const won = w.winner === r.id, pose = won && r.ground ? 'dance:' + p.look.dance : r.pose;
       g.save(); g.translate(r.x, r.y);
@@ -343,7 +344,7 @@
       const p = e.id && people(e.id), col = p ? p.color : '#fff';
       switch (e.type) {
         case 'land': for (const d of [-1, 1]) for (let i = 0; i < 3; i++) this.bit(e.x, e.y - 0.05, d * (1 + Math.random() * 3), -Math.random() * 1.500, '#ffffffc0', 0.35, 0.18); break;
-        case 'jump2': case 'walljump': this.burst(e.x, e.y, ['#fff'], 6, 3, { life: 0.3, size: 0.15 }); break;
+        case 'walljump': this.burst(e.x, e.y, ['#fff'], 6, 3, { life: 0.3, size: 0.15 }); break;
         case 'knock': this.burst(e.x, e.y - 0.8, ['#ffd84d', '#fff', col], 14, 8, { kind: 'star', size: 0.26, grav: 12 }); this.shake = Math.max(this.shake, 0.6); break;
         case 'got': this.burst(e.x, e.y - 1, ['#ffd84d', '#ff8a2b', '#fff'], 14, 7, { size: 0.18, grav: 10 }); break;
         case 'crate': this.burst(e.x, e.y - 1, ['#ffd84d', '#fff'], 7, 5, { size: 0.14 }); break;
