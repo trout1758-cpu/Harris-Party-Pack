@@ -167,7 +167,6 @@
       if (r.hook || r.miss) { // the rope runs from the hand to where it caught
         const h = r.hook || r.miss, m = g.getTransform().inverse(), x = m.a * hand[0] + m.c * hand[1] + m.e, y = m.b * hand[0] + m.d * hand[1] + m.f, hx = h.x - r.x, hy = h.y - r.y;
         g.beginPath(); g.moveTo(x, y); g.lineTo(hx, hy); g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = '#2f9dff55'; g.lineWidth = 0.42; g.stroke(); g.restore(); g.strokeStyle = '#39a4ff'; g.lineWidth = 0.15; g.stroke(); g.strokeStyle = '#e4faff'; g.lineWidth = 0.07; g.stroke();
-        g.save(); g.translate(hx, hy); g.rotate(Math.atan2(hy - y, hx - x)); g.beginPath(); g.moveTo(-0.5, 0); g.lineTo(0.05, 0); g.moveTo(-0.28, -0.36); g.quadraticCurveTo(0.2, -0.34, 0.1, 0); g.quadraticCurveTo(0.2, 0.34, -0.28, 0.36); g.strokeStyle = INK; g.lineWidth = 0.24; g.stroke(); g.strokeStyle = '#aab0c2'; g.lineWidth = 0.12; g.stroke(); g.restore();
       }
       if (r.ice > 0) { g.fillStyle = '#9feaff90'; g.strokeStyle = '#e9fdff'; g.lineWidth = 0.1; g.beginPath(); g.roundRect(-0.95, -2.4, 1.9, 2.45, 0.2); g.fill(); g.stroke(); g.beginPath(); g.moveTo(-0.55, -1.6); g.lineTo(-0.2, -1.8); g.moveTo(-0.55, -1.2); g.lineTo(0.1, -1.72); g.stroke(); }
       if (r.stun > 0) for (let i = 0; i < 3; i++) { const a = t * 6 + i * 2.1; star(g, Math.cos(a) * 0.65, -1.72 + Math.sin(a) * 0.16, 0.19, '#ffd84d'); }
