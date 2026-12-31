@@ -263,7 +263,7 @@
         const w = 0.62, sx = d < 0 ? x : x + 1 - w; g.fillStyle = d < 0 ? across(g, x, x + w, light(th.pillar, 0.18), th.pillar, dark(th.pillar, 0.18)) : across(g, sx, x + 1, dark(th.pillar, 0.3), th.pillar, dark(th.pillar, 0.08)); g.fillRect(sx, y, w, 1.02);
         const e = d < 0 ? x + w : sx; line(g, 0.07, INK, [e, y], [e + (city ? (hash(x, y) - 0.5) * 0.14 : 0), y + 0.5], [e, y + 1]); if (!lair && hash(x * 3, y) < 0.3) crack(g, sx + w * 0.4, y + 0.3, 0.14, x * 5 + y, 0.035, dark(th.pillar, 0.5)); if (lair) dot(g, sx + w / 2, y + 0.5, 0.07, '#39425a');
       }
-      if (!hard(x, y + 1) && t.at(x, y) !== T.HOOK) {
+      if (!hard(x, y + 1)) {
         box(g, x, y + 0.36, 1.02, 0.64, down(g, y + 0.36, y + 1, light(th.steel, 0.16), th.steel, dark(th.steel, 0.4))); line(g, 0.07, INK, [x, y + 0.36], [x + 1, y + 0.36]); line(g, 0.05, INK, [x, y + 0.86], [x + 1, y + 0.86]); line(g, 0.035, '#ffffff38', [x, y + 0.42], [x + 1, y + 0.42]);
         if (x % 2 === 0) dot(g, x + 0.5, y + 0.62, 0.08, light(th.steel, 0.3), 0.03);
         if (x % 5 === 0) box(g, x - 0.35, y + 0.28, 0.7, 0.72, light(th.steel, 0.08), 0.07), [[-0.2, 0.42], [0.2, 0.42], [-0.2, 0.84], [0.2, 0.84]].forEach(([a, b]) => dot(g, x + a, y + b, 0.05, '#22202c'));
@@ -295,14 +295,11 @@
     };
     each((x, y, q) => { if ((q === T.SOLID || q === T.HOOK) && !hard(x, y - 1)) floorAt(x, y, !hard(x - 1, y), !hard(x + 1, y)); }, 1);
     each((x, y, q) => { const r = RAMP[q]; if (!r) return; const a = y + 1 - r[0], b = y + 1 - r[1]; poly(g, [[x, a - 0.2], [x + 1.01, b - 0.2], [x + 1.01, b + 0.1], [x, a + 0.1]], '#7f8290'); line(g, 0.05, '#c9ccd8', [x, a + 0.02], [x + 1, b + 0.02]); line(g, 0.07, INK, [x, a - 0.2], [x + 1, b - 0.2]); line(g, 0.07, INK, [x, a + 0.1], [x + 1, b + 0.1]); }, 1);
-    // girders the grapple holds on to, with rings to swing from
-    each((x, y, q) => {
-      if (q !== T.HOOK) return;
-      box(g, x - 0.01, y + 0.3, 1.03, 0.7, down(g, y + 0.3, y + 1, '#c98f3f', '#a06a2c', '#6b4322')); line(g, 0.07, INK, [x, y + 0.3], [x + 1, y + 0.3]); line(g, 0.09, INK, [x, y + 1], [x + 1, y + 1]); line(g, 0.04, '#ffd98a90', [x, y + 0.37], [x + 1, y + 0.37]);
-      if (x % 2) { dot(g, x + 0.2, y + 0.62, 0.08, '#f0c06a', 0.035); dot(g, x + 0.8, y + 0.62, 0.08, '#f0c06a', 0.035); return; }
-      box(g, x + 0.12, y + 0.86, 0.76, 0.24, '#e0a23c', 0.07, 0.05); line(g, 0.17, INK, [x + 0.5, y + 1.1], [x + 0.5, y + 1.35]); line(g, 0.08, '#b9bcc8', [x + 0.5, y + 1.1], [x + 0.5, y + 1.35]);
-      g.beginPath(); g.ellipse(x + 0.5, y + 1.72, 0.3, 0.38, 0, 0, 7); ink(g, 0.24); ink(g, 0.14, '#e9a92c'); g.beginPath(); g.ellipse(x + 0.5, y + 1.72, 0.3, 0.38, 0, 2.6, 4.4); ink(g, 0.06, '#fff0b0');
-    }, 3);
+    // what a runner can use is white: a bumpy edge on walls to jump off, a line under ceilings the grapple holds on to
+    g.beginPath();
+    each((x, y) => { for (const d of [-1, 1]) if (t.grips(x, y, d)) { const e = d < 0 ? x : x + 1; for (let i = 0; i < 3; i++) { const c = y + (i + 0.5) / 3; g.moveTo(e + d * 0.15 + 0.13, c); g.ellipse(e + d * 0.15, c, 0.13, 0.13, 0, 0, 7); } } }, 1);
+    ink(g, 0.12); g.fillStyle = '#ffffff'; g.fill();
+    for (const [m, c] of [[0.07, INK], [0, '#ffffff']]) each((x, y, q) => { if (q !== T.HOOK) return; const l = t.at(x - 1, y) === T.HOOK ? -0.02 : 0.3 - m, r = t.at(x + 1, y) === T.HOOK ? 1.02 : 0.7 + m; g.fillStyle = c; g.fillRect(x + l, y + 1.05 - m, r - l, 0.19 + 2 * m); }, 1);
     // thin decks you can jump up through, on a little truss
     each((x, y, q) => {
       if (q !== T.LEDGE) return;
