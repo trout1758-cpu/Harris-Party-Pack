@@ -27,7 +27,11 @@ A co-op board game on a sinking island. Everyone plays on the same side: claim t
 
 The board moves with the camera from [Settlers](settlers.md), but is never turned by hand: one finger slides it, two slide and zoom, a double tap switches between the eagle's eye and the tilted view. On a tablet the board faces whoever has something to do. On a TV (**Settings > Playing on**) phones steer the view and the pieces.
 
-The phone is laid out like Settlers' too: your treasure cards across the top, big picture buttons in the middle, End turn at the bottom. Hands are open, so name tags and the other phones show everybody's cards. A phone that drops gets its own seat back; after 12 seconds a CPU plays its turns until it does. An unfinished game is offered again when the page is reopened.
+On your turn everything in reach glows. Tap a tile to go there at once, or the seawall badge in a flooded tile's corner to shore it up. The Engineer taps two badges for one action, or the same one twice for just that tile. The Navigator taps somebody's pawn, then a tile. **Undo** on the phone takes back moves, shoring up and giving, one at a time, until a card is turned over or a treasure is claimed.
+
+The two decks lie on rafts beside the island with their discards. The one to draw from glows, and can be tapped there or on the phone. Cards turn over at their deck, come up to be read, and go to the player's name tag, the discards or the sea. The phone then shows them arrive in the hand.
+
+The phone is laid out like Settlers' too: your treasure cards across the top, big picture buttons in the middle, End turn at the bottom. Hands are open, so name tags and the other phones show everybody's cards, with how many of each. A phone that drops gets its own seat back; after 12 seconds a CPU plays its turns until it does. An unfinished game is offered again when the page is reopened.
 
 ## Changing a tile's picture
 

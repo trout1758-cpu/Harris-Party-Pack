@@ -8,6 +8,7 @@
 //   glow(list) ghosts(list)  where something can go, and what's laid out there
 import * as THREE from '../../../settlers/js/vendor/three.module.min.js';
 import { faces } from './faces.js';
+import { picture } from './faces.js';
 import { pawn, treasure, helicopter, ready as treasuresIn } from './figures.js';
 
 const R = window.RULES;
@@ -58,6 +59,20 @@ export function createIsland(world, { fx, sfx, ocean, fast = 1 }) {
 
   let tiles = [], pawns = [], relics = {}, copter = null, yaw = 0;
   const shown = [];        // the glowing frames now
+  // the badge on a flooded tile that can be shored up: a seawall on a brass coin
+  const coin = new THREE.CircleGeometry(0.23, 40).rotateX(-Math.PI / 2), stamp = document.createElement('canvas');
+  stamp.width = stamp.height = 192;
+  const stampMap = new THREE.CanvasTexture(stamp);
+  stampMap.colorSpace = THREE.SRGBColorSpace; stampMap.anisotropy = 8;
+  picture(window.CARDS.pic('wall')).then((im) => {
+    const x = stamp.getContext('2d');
+    x.fillStyle = '#fbf1d9'; x.beginPath(); x.arc(96, 96, 95, 0, 7); x.fill();
+    x.fillStyle = '#0f5566'; x.beginPath(); x.arc(96, 96, 82, 0, 7); x.fill();
+    if (im) x.drawImage(im, 28, 26, 136, 136);
+    stampMap.needsUpdate = true; world.wake(0.3);
+  });
+  const badges = new Map(); // cell -> where its badge is
+  const badgeAt = (cell) => { const c = cellPos(cell), x = 0.42, z = -0.42, cs = Math.cos(yaw), sn = Math.sin(yaw); return V(c.x + x * cs + z * sn, TOP.dry + 0.06, c.z - x * sn + z * cs); };
   const moving = new Set(); // running animations: { t0, ms, step, done }
 
   // runs step(0..1) for ms, then resolves
@@ -76,7 +91,7 @@ export function createIsland(world, { fx, sfx, ocean, fast = 1 }) {
     for (const [i, T] of tiles.entries()) if (T.st !== 'gone' && !T.busy) T.group.position.y = (T.st === 'dry' ? DRY : WET) + Math.sin(t * 0.9 + i * 1.7) * (T.st === 'dry' ? 0.004 : 0.012);
     for (const p of pawns) if (p.at >= 0 && !p.busy) p.o.position.y = height(p.at);
     for (const k of Object.keys(relics)) if (!relics[k].busy) relics[k].o.rotation.y = Math.sin(t * 0.35 + relics[k].i) * 0.5 + relics[k].turn;
-    for (const s of shown) s.material.opacity = s.userData.on ? 0.95 : 0.5 + 0.3 * Math.sin(t * 4.2);
+    for (const s of shown) if (s.userData.badge) s.scale.setScalar((s.userData.on ? 1.3 : 1.05) + 0.06 * Math.sin(t * 4.2)); else s.material.opacity = s.userData.on ? 0.95 : 0.5 + 0.3 * Math.sin(t * 4.2);
     if (copter) copter.userData.spin(dt);
   });
 
@@ -275,12 +290,19 @@ export function createIsland(world, { fx, sfx, ocean, fast = 1 }) {
   }
 
   // ---- where something can go --------------------------------------------------------------------------
-  // list: [{ cell, color, on }]
+  // list: [{ cell, color, on, frame, badge }] (frame: false for a badge alone)
   function glow(list) {
     for (const m of shown) { root.remove(m); m.material.dispose(); }
-    shown.length = 0;
-    for (const { cell, color, on } of list) {
-      const m = new THREE.Mesh(edge, new THREE.MeshBasicMaterial({ color: !on ? color : color === window.RULES.ROLES.messenger.color ? '#ffcf6b' : '#ffffff', transparent: true, depthWrite: false }));
+    shown.length = 0; badges.clear();
+    for (const { cell, on, badge } of list) if (badge) {
+      const m = new THREE.Mesh(coin, new THREE.MeshBasicMaterial({ map: stampMap, color: '#ffffff', transparent: true, depthWrite: false }));
+      badges.set(cell, badgeAt(cell));
+      m.position.copy(badges.get(cell)); m.rotation.y = yaw; m.userData = { badge: true, on }; m.renderOrder = 4;
+      root.add(m); shown.push(m);
+    }
+    for (const { cell, color, on, frame: framed = true } of list) {
+      if (!framed) continue;
+      const m = new THREE.Mesh(edge, new THREE.MeshBasicMaterial({ color: color === window.RULES.ROLES.messenger.color ? (on ? '#ff9f2e' : '#ffd23f') : on ? '#ffffff' : color, transparent: true, depthWrite: false }));
       m.position.copy(cellPos(cell)); m.position.y = TOP.dry + 0.03; m.userData.on = on;
       if (on) m.scale.set(1.03, 1, 1.03);
       root.add(m); shown.push(m);
@@ -310,15 +332,20 @@ export function createIsland(world, { fx, sfx, ocean, fast = 1 }) {
     for (const k of Object.keys(relics)) relics[k].turn = q;
     run(520, (a) => { for (const T of tiles) T.spin.rotation.y = from + by * ease(a); });
     seatPawns();
+    for (const m of shown) if (m.userData.badge) { root.remove(m); }
+    badges.clear(); // (drawn again for the new side, see main.js)
   }
 
   const ray = new THREE.Raycaster(), sea = new THREE.Plane(V(0, 1, 0), -0.1);
-  // the cell under a spot on the screen, or -1
+  // what's under a spot on the screen: { cell (or -1), badge (its badge?), who (a pawn, or -1) }
   function pick(px, py) {
     const r = world.canvas.getBoundingClientRect(), hit = V(0, 0, 0);
     ray.setFromCamera(new THREE.Vector2(((px - r.left) / r.width) * 2 - 1, 1 - ((py - r.top) / r.height) * 2), world.camera);
-    if (!ray.ray.intersectPlane(sea, hit)) return -1;
-    return R.CELLS.findIndex((_, i) => { const c = cellPos(i); return Math.abs(c.x - hit.x) < PITCH / 2 && Math.abs(c.z - hit.z) < PITCH / 2; });
+    const none = { cell: -1, badge: false, who: -1 };
+    if (!ray.ray.intersectPlane(sea, hit)) return none;
+    const who = pawns.findIndex((p) => p.at >= 0 && ray.ray.distanceToPoint(p.o.position.clone().setY(p.o.position.y + 0.24)) < 0.27);
+    for (const [cell, at] of badges) if (Math.hypot(at.x - hit.x, at.z - hit.z) < 0.36) return { cell, badge: true, who: -1 };
+    return { badge: false, who, cell: R.CELLS.findIndex((_, i) => { const c = cellPos(i); return Math.abs(c.x - hit.x) < PITCH / 2 && Math.abs(c.z - hit.z) < PITCH / 2; }) };
   }
 
   // the board exactly as a game says, for anything an animation was cut short on

@@ -9,6 +9,7 @@ import { createOcean } from '../../settlers/js/view/ocean.js';
 import { createOverlay } from '../../settlers/js/view/overlay.js';
 import { createRemote } from '../../settlers/js/view/remote.js';
 import { createIsland } from './view/island.js';
+import { createDecks } from './view/decks.js';
 
 const { TABLE, RULES, PACK, MUSIC, CARDS, EDGES } = window;
 const { TREASURES } = window.TILES;
@@ -22,6 +23,8 @@ const recall = (k) => { try { return localStorage.getItem(`hpp-tidefall-${k}`); 
 const remember = (k, v) => { try { if (v === null) localStorage.removeItem(`hpp-tidefall-${k}`); else localStorage.setItem(`hpp-tidefall-${k}`, v); } catch (e) { /* private mode */ } };
 let tv = recall('screen') === 'tv', fine = recall('graphics') !== 'low';
 
+let glowKey = '', queued = false; // (see draw)
+
 // ---- the stage ---------------------------------------------------------------------------
 const sfx = createSfx();
 const world = createWorld($('world'));
@@ -32,7 +35,8 @@ const looks = () => { world.sea.material = fine ? ocean.material : plain; world.
 looks();
 world.onFrame((t) => ocean.frame(t, T && T.g ? T.g.level / 12 : 0));
 const island = createIsland(world, { fx, sfx, ocean, fast: FAST });
-const camera = createCamera(world, island, { onTap, rig: window.RIG.createRig({ slide: true }) });
+const decks = createDecks(world, { sfx, fast: FAST });
+const camera = createCamera(world, { faceAngle(a) { island.faceAngle(a); decks.face(a); glowKey = ''; schedule(); } }, { onTap, rig: window.RIG.createRig({ slide: true }) });
 camera.setScale(1.1); // (room for the name tags above and below)
 world.setScale(1.1);
 
@@ -74,18 +78,15 @@ function emit(events) {
   acting++;
   line = line.then(async () => {
     for (const e of events) { if (mine !== game) break; try { await act(e, after); } catch (err) { console.error(err); } }
-    if (mine === game) { shown = after; if (!after.over) island.sync(after); }
+    if (mine === game) { shown = after; if (!after.over) { island.sync(after); decks.sync(after); } }
     acting--;
     schedule();
     T.reveal();
   });
 }
-// (above the name tag; on the long edges beside it, over open water, so it never hides a tile)
-function card(seat, html) {
-  overlay.played(seat, html, true);
-  const c = document.querySelector('.played');
-  if (c) c.classList.toggle('beside', !tv && edgeOf(seat) % 2 === 0);
-}
+// where a card on its way to or from somebody's hand goes: their name tag, turned their way
+const rotOf = (seat) => EDGES.point(edgeOf(seat), 0.5, 1, 1).rot;
+const handOf = (seat) => { const p = overlay.badgePoint(seat); return p ? [p.x, p.y] : [innerWidth / 2, innerHeight]; };
 const say = (text, seat) => overlay.banner(text, edgeOf(seat), colorOf(seat));
 async function act(e, after) {
   switch (e.k) {
@@ -101,34 +102,34 @@ async function act(e, after) {
     case 'phase': shown.phase = e.phase; shown.left = 0; draw(); return wait(250);
     case 'move': shown.swim = shown.swim.filter((s) => s !== e.seat); await island.walk(e.seat, e.to, e.how); return undefined;
     case 'shore':
-      if (e.card) { card(e.seat, CARDS.html('wall')); await wait(900); lose(e.seat, 'wall'); }
+      if (e.card) { lose(e.seat, 'wall'); await decks.play('wall', handOf(e.seat), rotOf(e.seat)); }
       return island.shore([e.cell]);
     case 'give': await pass(e); lose(e.seat, e.kind); shown.hands[e.to].push(e.kind); draw(); return wait(200);
     case 'claim': {
       const d = camera.side(edgeOf(e.seat));
       say(TREASURES[e.kind].name, e.seat);
       for (let i = 0; i < RULES.SET; i++) lose(e.seat, e.kind);
-      await island.claim(e.kind, d);
+      await Promise.all([decks.toss(Array(RULES.SET).fill(e.kind), handOf(e.seat)), island.claim(e.kind, d)]);
       shown.claimed[e.kind] = e.seat; draw();
       return wait(300);
     }
     case 'draw':
-      sfx.play('card'); card(shown.turn, CARDS.html(e.kind));
-      await wait(e.kind === 'tide' ? 900 : 1150);
+      await decks.turn('draw', { kind: e.kind }, { rot: rotOf(shown.turn), to: e.kind === 'tide' ? 'pile' : handOf(e.seat) });
       if (e.kind !== 'tide') { shown.hands[e.seat].push(e.kind); sfx.play('gain'); draw(); }
       return undefined;
     case 'tide':
       sfx.play('warhorn'); shown.level = e.level; draw();
       $('gauge').classList.remove('up'); void $('gauge').offsetWidth; $('gauge').classList.add('up');
       say('High Tide', shown.turn); camera.wide(true);
-      await wait(2100);
+      await wait(900); await decks.surge(); await wait(600);
       camera.wide(false);
       if (e.level >= 4) MUSIC.play('rising');
       return undefined;
-    case 'flood': sfx.play('card'); card(shown.turn, CARDS.place(e.tile, 'flood')); await wait(550); await island.flood(e.cell); return wait(250);
-    case 'sink': sfx.play('card'); card(shown.turn, CARDS.place(e.tile, 'gone')); await wait(700); await island.sink(e.cell); shown.swim = after.swim.slice(); return wait(200);
-    case 'discard': lose(e.seat, e.kind); sfx.play('card'); overlay.float(e.seat, `Discarded: ${CARDS.INFO[e.kind].name}`, 'loss'); draw(); return wait(500);
-    case 'lift': card(e.seat, CARDS.html('lift')); lose(e.seat, 'lift'); await wait(800); return island.lift(e.who, e.to);
+    case 'flood': { const c = decks.turn('flood', { tile: e.tile, st: 'flood' }, { rot: rotOf(shown.turn), to: 'pile' }); await wait(700); await Promise.all([c, island.flood(e.cell)]); return wait(150); }
+    case 'sink': { const c = decks.turn('flood', { tile: e.tile, st: 'gone' }, { rot: rotOf(shown.turn), to: 'gone', hold: 1000 }); await wait(900); await Promise.all([c, island.sink(e.cell)]); shown.swim = after.swim.slice(); return wait(200); }
+    case 'discard': lose(e.seat, e.kind); sfx.play('card'); overlay.float(e.seat, `Discarded: ${CARDS.INFO[e.kind].name}`, 'loss'); draw(); return decks.toss([e.kind], handOf(e.seat));
+    case 'undo': sfx.play('card'); shown = JSON.parse(JSON.stringify(after)); island.sync(after); draw(); return wait(200);
+    case 'lift': lose(e.seat, 'lift'); await decks.play('lift', handOf(e.seat), rotOf(e.seat)); return island.lift(e.who, e.to);
     case 'over': return finish(e, after);
     default: return undefined;
   }
@@ -159,7 +160,7 @@ async function finish(e, after) {
   camera.wide(true);
   MUSIC.play('');
   if (e.win) {
-    card(e.seat, CARDS.html('lift')); await wait(700);
+    lose(e.seat, 'lift'); await decks.play('lift', handOf(e.seat), rotOf(e.seat));
     await island.lift(after.pos.map((_, i) => i), 0, true);
     if (MUSIC.on) MUSIC.sting('win'); else sfx.play('win');
   } else {
@@ -177,7 +178,7 @@ async function finish(e, after) {
 // a game goes on the table: a new one, or one picked up again
 function begin(g) {
   shown = JSON.parse(JSON.stringify(g));
-  island.build(shown);
+  island.build(shown); decks.build(shown);
   camera.setTv(tv);
   camera.reset();
   $('over').classList.add('hidden');
@@ -190,7 +191,7 @@ function showSample() {
   sample = true;
   const g = RULES.newGame({ players: 2, seed: 7 });
   g.cells.forEach((c, i) => { c.st = [3, 9, 20].includes(i) ? 'flood' : 'dry'; });
-  island.build(g);
+  island.build(g); decks.build(g);
   camera.reset();
 }
 
@@ -210,7 +211,7 @@ function tagHand(e) {
   const pips = g.turn === e.seat && g.phase === 'act' ? `<span class="pips" title="Actions left">${[0, 1, 2].map((i) => `<i class="${i < g.left ? 'on' : ''}"></i>`).join('')}</span>` : '';
   box.appendChild(el('div', 'stats', `<img class="role" src="${CARDS.pic(g.roles[e.seat])}" alt=""><span class="role-name">${role.name}</span>${pips}`));
   const kinds = Object.keys(RULES.DECK).filter((k) => hand.includes(k));
-  box.appendChild(el('div', 'stats hand', kinds.map((k) => CARDS.mini(k, RULES.count(hand, k))).join('') || '<span class="none">No cards</span>'));
+  box.appendChild(el('div', 'stats hand', kinds.map((k) => CARDS.mini(k, RULES.count(hand, k), true)).join('') || '<span class="none">No cards</span>'));
   return box;
 }
 
@@ -228,13 +229,11 @@ function drawGauge() {
   $('gauge').innerHTML = `<svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="95" fill="#10273a" stroke="#d9c79c" stroke-width="7"/>${RULES.GAUGE.map((q, i) => arc(i + 0.05, i + 0.95, 72, i <= shown.level ? tone[q] : '#2d485c', 20)).join('')}${RULES.GAUGE.map((q, i) => (i && RULES.GAUGE[i - 1] === q ? '' : `<text x="${at(49, a(i + 0.5)).split(' ')[0]}" y="${at(49, a(i + 0.5)).split(' ')[1]}" fill="#c9dbe4" font-family="Rubik" font-weight="600" font-size="16" text-anchor="middle" dominant-baseline="central">${q}</text>`)).join('')}<path d="M${at(83, a(N))}L${at(58, a(N))}" stroke="#e0482f" stroke-width="8" stroke-linecap="round"/><text x="100" y="104" fill="#fff" font-family="Bungee" font-size="52" text-anchor="middle" dominant-baseline="central">${n || '!'}</text><text x="100" y="148" fill="#c9dbe4" font-family="Rubik" font-weight="600" font-size="14" text-anchor="middle">flood cards</text></svg>`;
 }
 
-let queued = false;
 function schedule() {
   if (queued) return;
   queued = true;
   requestAnimationFrame(() => { queued = false; draw(); save(); });
 }
-let glowKey = '';
 function draw() {
   if (!T) return;
   const playing = T.phase !== 'lobby' && shown;
@@ -253,6 +252,14 @@ function draw() {
     for (const cell of T.options(seat)) glows.set(cell, { cell, color: colorOf(seat), on: on.includes(cell) });
     if (p.kind !== 'shore' && p.kind !== 'wall') for (const cell of aim !== null ? [aim] : p.cells) for (const who of p.kind === 'guide' || p.kind === 'lift' ? p.who : [seat]) ghosts.push({ seat: who, cell, pull: aim !== null ? remote.pull(seat) : [0, 0] });
   }
+  // nothing picked: whoever's turn it is sees all they can do, and the deck to draw from
+  const o = acting ? null : T.open();
+  if (o) {
+    for (const cell of o.moves) glows.set(cell, { cell, color: colorOf(o.seat), on: false });
+    for (const cell of o.shores) glows.set(cell, Object.assign({ cell, color: colorOf(o.seat), on: false, frame: glows.has(cell) }, { badge: true }));
+  }
+  for (const [seat, p] of T.picks) if (!acting && p.kind === 'shore') for (const cell of T.options(seat)) if (glows.has(cell)) glows.get(cell).badge = true;
+  decks.glow(o && o.deck);
   const key = JSON.stringify([[...glows.values()], ghosts]);
   if (key !== glowKey) { glowKey = key; island.glow([...glows.values()]); island.ghosts(ghosts); }
 }
@@ -276,8 +283,8 @@ $('start').onclick = () => T.start();
 function onTap(x, y) {
   sfx.unlock();
   if (tv || T.phase !== 'play') return;
-  const cell = island.pick(x, y);
-  if (cell >= 0 && T.tap(cell)) sfx.play('tap');
+  const deck = decks.pick(x, y), { cell, badge, who } = island.pick(x, y);
+  if (deck ? T.tapDeck(deck) : (who >= 0 && T.tapPawn(who)) || (cell >= 0 && T.tap(cell, badge))) sfx.play('tap');
 }
 
 // ---- the end, Back, and picking a game up again --------------------------------------------------
@@ -384,7 +391,7 @@ PACK.bar(document.body, { music: 'settings', rules: $('rules'), settings: [{ tit
   label: 'Graphics quality', choices: ['High', 'Low'], value: fine ? 'High' : 'Low',
   set(v) { fine = v === 'High'; remember('graphics', fine ? 'high' : 'low'); looks(); },
 }] }] });
-window.TIDEFALL = { get T() { return T; }, camera, hexPos: island.hexPos, busy: () => acting > 0 }; // (for tests)
+window.TIDEFALL = { decks, get T() { return T; }, camera, hexPos: island.hexPos, busy: () => acting > 0 }; // (for tests)
 MUSIC.play('lobby');
 draw();
 offerResume();

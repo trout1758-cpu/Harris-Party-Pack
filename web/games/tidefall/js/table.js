@@ -1,9 +1,12 @@
 // Tidefall — the table: who sits where, what each phone may do, and what it is told. No page
 // code, so it can be tested. main.js gives it the connection and draws what it says.
 //
-// Laying things on the board works as in Settlers: a phone picks what to do, the tiles it can go
-// to glow, somebody taps one (or the phone steers there, on a TV), and that phone confirms. A
-// phone's open pick is in `picks`: { kind, who, cells }.
+// On your turn the board is open: tap a tile you can reach to go there, tap the seawall badge on a
+// flooded one to shore it up, tap a deck to draw from it (tap, tapDeck). Undo takes back whatever
+// was done since the last card was turned over.
+// A phone can also pick what to do: the tiles that fits glow, and somebody taps one (or the phone
+// steers there, on a TV). Swimming and the special cards wait for that phone to confirm. A phone's
+// open pick is in `picks`: { kind, who, cells }.
 //
 //   deps: { send(pad, msg), emit(events), busy(), tv(), kept(), keep(opts), now(), seed(), changed() }
 // busy(): the board is still acting something out. Until it's done nothing else can happen, and
@@ -23,6 +26,7 @@
   function create(deps) {
     const T = { seats: [], watchers: [], phase: 'lobby', opts: { level: 0 }, g: null };
     const picks = new Map();   // seat -> { kind, who, cells, at }
+    let past = [];             // the game before each thing done this turn that can be undone
     let joined = 0, stamp = 0, held = false, thinkAt = 0;
     const kept = deps.kept && deps.kept();
     if (kept) for (const k of Object.keys(OPTIONS)) if (OPTIONS[k].includes(kept[k])) T.opts[k] = kept[k];
@@ -112,7 +116,7 @@
       T.g = R.newGame({ players: T.seats.length, level: T.opts.level, seed });
       T.phase = 'play';
       dress();
-      picks.clear();
+      picks.clear(); past = [];
       thinkAt = deps.now() + 3500;
       deps.emit([{ k: 'start' }]);
       changed();
@@ -141,6 +145,22 @@
       if (T.g.over) { T.phase = 'over'; picks.clear(); }
       changed();
       return true;
+    }
+
+    // something a player does that turns no card over: it can be undone until one is
+    function act(seat, go) {
+      const g = T.g, was = g.turn === seat && g.phase === 'act' ? JSON.stringify(g) : null, ev = go();
+      if (!ev) return false;
+      if (was && !ev.some((e) => e.k === 'claim')) past.push(was); else past = [];
+      return did(ev);
+    }
+    // (a card drawn, or a turn passed: no way back)
+    function sure(ev) { if (ev) past = []; return did(ev); }
+    const canUndo = (seat) => T.phase === 'play' && past.length > 0 && T.g.turn === seat && !T.g.swim.length && !picks.has(seat);
+    function undo(seat) {
+      if (!canUndo(seat)) return false;
+      T.g = JSON.parse(past.pop());
+      return did([{ k: 'undo', seat }]);
     }
 
     // ---- laying things on the board ------------------------------------------------------------
@@ -176,18 +196,60 @@
       else p.cells = p.cells.concat(cell).slice(-most(seat));
       return true;
     }
-    // a tap on the board goes to whoever's pick it fits; the latest to choose comes first
-    function tap(cell) {
+    const QUICK = ['move', 'shore', 'guide']; // done at a tap: there's Undo
+    // whose turn is open on the board: what they can do there with nothing picked
+    function open() {
+      const g = T.g, seat = g ? g.turn : -1;
+      if (T.phase !== 'play' || deps.busy() || !T.seats[seat] || robot(seat) || picks.has(seat)) return null;
+      return { seat, moves: R.moves(g, seat), shores: R.shores(g, seat), deck: R.full(g) >= 0 || g.swim.length ? null : g.phase === 'draw' ? 'draw' : g.phase === 'flood' ? 'flood' : null };
+    }
+    // a tap on the board goes to whoever's pick it fits, the latest to choose first; then to
+    // whose turn it is. badge: on a flooded tile's seawall badge
+    function tap(cell, badge = false) {
       if (T.phase !== 'play' || deps.busy()) return false;
-      for (const [seat] of [...picks].sort((a, b) => b[1].at - a[1].at)) if (toggle(seat, cell)) { changed(); return true; }
-      return false;
+      for (const [seat, p] of [...picks].sort((a, b) => b[1].at - a[1].at)) {
+        const again = p.cells.includes(cell), before = p.cells.length;
+        if (!toggle(seat, cell)) continue;
+        // (two tiles for one action: the second tap does both, and the first tile again does just that one)
+        if (again && p.kind === 'shore') p.cells = [cell];
+        if (QUICK.includes(p.kind) && (again || before + 1 >= Math.min(most(seat), options(seat).length))) return confirm(seat);
+        changed();
+        return true;
+      }
+      // (somewhere else to go drops what was half chosen)
+      const mine = T.g.turn, half = picks.get(mine);
+      if (half && QUICK.includes(half.kind) && R.moves(T.g, mine).includes(cell)) picks.delete(mine);
+      const o = open();
+      if (!o) return false;
+      const { seat } = o;
+      if (o.shores.includes(cell) && (badge || !o.moves.includes(cell))) {
+        pick(seat, 'shore');
+        return tap(cell);
+      }
+      return o.moves.includes(cell) && act(seat, () => R.move(T.g, seat, cell));
+    }
+    // the Navigator taps somebody's pawn to guide it; again goes to its
+    // tile, or if that's out of reach lets go of it
+    function tapPawn(who) {
+      const g = T.g, seat = g ? g.turn : -1, p = picks.get(seat);
+      if (T.phase !== 'play' || deps.busy() || robot(seat) || who === seat || (p && !QUICK.includes(p.kind))) return false;
+      if (p && p.kind === 'guide' && p.who[0] === who) {
+        picks.delete(seat);
+        if (R.moves(g, seat).includes(g.pos[who])) return act(seat, () => R.move(g, seat, g.pos[who]));
+      }
+      else if (!pick(seat, 'guide', [who])) return false;
+      changed();
+      return true;
+    }
+    // a tap on a deck, by whoever's turn it is to draw from it
+    function tapDeck(which) {
+      const o = open();
+      return !!o && o.deck === which && sure(R[which](T.g, o.seat));
     }
     function confirm(seat) {
       const p = picks.get(seat);
       if (!p || !p.cells.length) return false;
-      const ev = kinds[p.kind].go(seat, p);
-      if (ev) picks.delete(seat);
-      return did(ev);
+      return act(seat, () => { const ev = kinds[p.kind].go(seat, p); if (ev) picks.delete(seat); return ev; });
     }
     // on a TV: put it where the phone has steered it (remote.js)
     function place(seat, cell) {
@@ -215,7 +277,7 @@
         default:
       }
       if (seat < 0 || T.phase !== 'play') return;
-      if (!['pick', 'cancel', 'confirm', 'give', 'treasure', 'stop', 'draw', 'flood', 'discard', 'escape'].includes(m.t)) return;
+      if (!['pick', 'cancel', 'confirm', 'give', 'treasure', 'stop', 'draw', 'flood', 'discard', 'escape', 'undo'].includes(m.t)) return;
       if (deps.busy()) { sendTo(p); return; }
       const g = T.g;
       let ok = false;
@@ -223,13 +285,14 @@
         case 'pick': ok = pick(seat, m.kind, m.who); if (ok) changed(); break;
         case 'cancel': if (picks.has(seat) && picks.get(seat).kind !== 'swim') { picks.delete(seat); changed(); ok = true; } break;
         case 'confirm': ok = confirm(seat); break;
-        case 'give': ok = did(R.give(g, seat, +m.to, m.kind)); break;
-        case 'treasure': ok = did(R.claim(g, seat)); break;
-        case 'stop': ok = did(R.stop(g, seat)); break;
-        case 'draw': ok = did(R.draw(g, seat)); break;
-        case 'flood': ok = did(R.flood(g, seat)); break;
-        case 'discard': ok = did(R.discard(g, seat, m.kind)); break;
-        case 'escape': ok = did(R.escape(g, seat)); break;
+        case 'give': ok = act(seat, () => R.give(g, seat, +m.to, m.kind)); break;
+        case 'treasure': ok = act(seat, () => R.claim(g, seat)); break;
+        case 'stop': ok = act(seat, () => R.stop(g, seat)); break;
+        case 'draw': ok = sure(R.draw(g, seat)); break;
+        case 'flood': ok = sure(R.flood(g, seat)); break;
+        case 'discard': ok = sure(R.discard(g, seat, m.kind)); break;
+        case 'escape': ok = sure(R.escape(g, seat)); break;
+        case 'undo': ok = undo(seat); break;
         default:
       }
       if (!ok) sendTo(p); // it was behind: show it how things stand
@@ -253,7 +316,7 @@
       else {
         st.can = {
           move: R.moves(g, seat).length, shore: R.shores(g, seat).length, claim: R.claimable(g, seat), takers: R.takers(g, seat),
-          guide: g.pos.map((_, i) => i).filter((i) => R.guides(g, seat, i).length), wall: R.walls(g, seat).length, lift: R.holds(g, seat, 'lift'), escape: R.escapes(g, seat),
+          guide: g.pos.map((_, i) => i).filter((i) => R.guides(g, seat, i).length), wall: R.walls(g, seat).length, lift: R.holds(g, seat, 'lift'), escape: R.escapes(g, seat), undo: canUndo(seat),
         };
         const k = picks.get(seat);
         st.pick = k ? { kind: k.kind, who: k.who, step: k.at, tiles: k.cells.map((c) => g.cells[c].tile), wet: k.cells.map((c) => g.cells[c].st), n: k.cells.length, most: most(seat) } : null;
@@ -283,8 +346,8 @@
       if (T.phase !== 'play' || deps.busy()) return;
       if (deps.now() < thinkAt) return;
       const people = T.seats.map((_, s) => s).filter((s) => !robot(s)); // (nobody is flown off in the middle of their own plans)
-      for (let s = 0; s < T.seats.length; s++) { const m = robot(s) && CPU.must(g, s, people); if (m) { did(CPU.act(g, s, m)); return; } }
-      if (robot(g.turn)) { picks.delete(g.turn); const m = CPU.next(g, g.turn, people); if (m) did(CPU.act(g, g.turn, m)); }
+      for (let s = 0; s < T.seats.length; s++) { const m = robot(s) && CPU.must(g, s, people); if (m) { sure(CPU.act(g, s, m)); return; } }
+      if (robot(g.turn)) { picks.delete(g.turn); const m = CPU.next(g, g.turn, people); if (m) sure(CPU.act(g, g.turn, m)); }
     }
 
     // ---- keeping a game -----------------------------------------------------------------------------
@@ -303,6 +366,7 @@
       T.seats = s.seats.map((p) => Object.assign(p, { pad: 0, online: !!p.cpu, away: deps.now() + 20000 }));
       joined = Math.max(0, ...T.seats.map((p) => p.joined || 0));
       T.phase = 'play';
+      past = [];
       dress();
       thinkAt = deps.now() + 3000;
       for (const w of here) join({ pad: w.pad, phone: w.phone, name: w.name });
@@ -313,7 +377,7 @@
     // for Settlers' remote.js, which steers pieces from a phone on a TV
     Object.defineProperty(T, 'state', { get: () => (T.g && T.phase !== 'lobby' ? { phase: T.phase, seats: T.seats } : null) });
     return Object.assign(T, {
-      join, leave, addCpu, remove, moveSeat, reorder, toCpu, setOption, canStart, start, toLobby, tap, message, placements, place, reveal, tick, snapshot, restore, stateFor, host, options, robot,
+      join, leave, addCpu, remove, moveSeat, reorder, toCpu, setOption, canStart, start, toLobby, tap, tapDeck, tapPawn, open, undo, message, placements, place, reveal, tick, snapshot, restore, stateFor, host, options, robot,
       picks, refresh: changed,
       seatOfPad: (pad) => { const p = byPad(pad); return p && seatOf(p) >= 0 ? seatOf(p) : null; },
       viewer: () => (T.g ? T.g.turn : null),

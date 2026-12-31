@@ -6,7 +6,7 @@
   const $ = (id) => document.getElementById(id);
   const enc = new TextEncoder(), dec = new TextDecoder();
   const { ROLES, LEVELS, LIMIT } = window.RULES, { TILES, TREASURES, KINDS } = window.TILES;
-  const S = { ws: null, joined: false, rejected: false, lastMsg: 0, st: null, watching: false, sheet: null, to: null, who: [], sent: '', looking: false, wasMine: false };
+  const S = { ws: null, joined: false, rejected: false, lastMsg: 0, st: null, watching: false, sheet: null, to: null, who: [], sent: '', looking: false, wasMine: false, hand: null };
 
   // ---- connection ------------------------------------------------------------------
   function connect() {
@@ -76,7 +76,7 @@
   function render() {
     const st = S.st;
     if (!st || S.rejected) return;
-    if (st.phase === 'lobby') { S.watching = false; S.sheet = null; renderLobby(st); return; }
+    if (st.phase === 'lobby') { S.hand = null; S.watching = false; S.sheet = null; renderLobby(st); return; }
     if (st.you < 0) {
       if (st.claim && st.claim.length && !S.watching) {
         show('ask');
@@ -114,10 +114,12 @@
     $('status').textContent = st.over ? '' : mine ? 'Your turn' : `${st.players[st.turn].name}’s turn`;
     if (mine && !S.wasMine) buzz(60);
     if (mine !== S.wasMine) { S.wasMine = mine; S.sheet = null; S.looking = false; }
-    fill($('hand'), KINDS.map((k) => { const n = count(hand, k), got = st.claimed[k] !== null; return `<div class="card tc-${k} ${got ? 'got' : n ? '' : 'none'}" aria-label="${TREASURES[k].name}: ${got ? 'claimed' : n}"><img src="${pic(k)}" alt=""><small>${TREASURES[k].short}</small>${n ? `<span class="num">${n}</span>` : ''}</div>`; }).join(''));
+    fill($('hand'), KINDS.map((k) => { const n = count(hand, k), got = st.claimed[k] !== null; const can = n && mine && !st.pick && st.can.takers.length; return `<${can ? 'button data-do="give"' : 'div'} class="card tc-${k} ${got ? 'got' : n ? '' : 'none'}" data-kind="${k}" aria-label="${TREASURES[k].name}: ${got ? 'claimed' : n}"><img src="${pic(k)}" alt=""><small>${TREASURES[k].short}</small>${n ? `<span class="num">${n}</span>` : ''}</${can ? 'button' : 'div'}>`; }).join(''));
     const special = ['lift', 'wall'].filter((k) => hand.includes(k)).map((k) => `<button class="good tc-${k}" data-do="card-${k}"><img src="${pic(k)}" alt="">${CARDS.INFO[k].name}${count(hand, k) > 1 ? ` ×${count(hand, k)}` : ''}</button>`).join('');
     const acts = mine && st.step === 'act' ? `<span class="good">Actions <span class="pips" aria-label="${st.left} left">${[0, 1, 2].map((i) => `<i class="${i < st.left ? 'on' : ''}"></i>`).join('')}</span></span>` : '';
     fill($('goods'), `<span class="good">${hand.length} of ${LIMIT} cards</span>${special}${acts}`);
+
+    passing(hand);
 
     const aiming = st.tv && !!st.pick && !st.over, looking = st.tv && mine && S.looking && !st.pick;
     $('touch').classList.toggle('hidden', !aiming && !looking);
@@ -128,6 +130,27 @@
     if ($('mid').kept !== mid) { fill($('mid'), mid); $('mid').scrollTop = 0; }
     fill($('foot'), foot);
     $('mid').classList.toggle('home', !S.sheet && !st.pick);
+  }
+
+  // cards come in from the board over the top of the phone, and leave the same way
+  function passing(hand) {
+    const was = S.hand;
+    S.hand = hand.slice();
+    if (!was || document.hidden) return;
+    let i = 0;
+    for (const k of [...KINDS, 'lift', 'wall']) {
+      const d = count(hand, k) - count(was, k);
+      for (let n = 0; n < Math.abs(d); n++) cross(k, d > 0, i++ * 160);
+    }
+  }
+  function cross(kind, coming, delay) {
+    const slot = document.querySelector(`#hand [data-kind="${kind}"], #goods [data-do="card-${kind}"]`) || $('goods'), r = slot.getBoundingClientRect(), f = document.createElement('div');
+    f.className = 'crossing'; f.innerHTML = CARDS.html(kind);
+    document.body.appendChild(f);
+    const out = `translate(${innerWidth / 2}px, -170px) rotate(${coming ? -14 : 10}deg) scale(1)`, mid = `translate(${innerWidth / 2}px, ${innerHeight * 0.42}px) scale(1.25)`, home = `translate(${r.left + r.width / 2}px, ${r.top + r.height / 2}px) scale(.45)`;
+    const steps = coming ? [{ transform: out }, { transform: mid, offset: 0.42, easing: 'ease-in-out' }, { transform: mid, offset: 0.66, easing: 'ease-in' }, { transform: home }] : [{ transform: home, easing: 'ease-out' }, { transform: `translate(${innerWidth / 2}px, ${innerHeight * 0.3}px) scale(1)`, offset: 0.45, easing: 'ease-in' }, { transform: out }];
+    const a = f.animate(steps, { duration: coming ? 1250 : 700, delay, fill: 'both', easing: 'ease-out' });
+    a.onfinish = () => { f.remove(); if (coming) { buzz(20); slot.animate([{ scale: 1 }, { scale: 1.12 }, { scale: 1 }], 260); } };
   }
 
   // the middle of the screen and the foot
@@ -143,7 +166,7 @@
     if (st.swim.length) return [waiting(`Waiting for ${st.swim.map(nameOf).join(' and ')} to swim to safety.`), ''];
     if (st.full >= 0) return [waiting(`Waiting for ${nameOf(st.full)} to discard a card.`), ''];
     if (!mine) return [waiting(''), ''];
-    if (st.step === 'draw') return [pile('', st.draws, 'Draw a treasure card', 'draw'), ''];
+    if (st.step === 'draw') return [pile('', st.draws, 'Draw a treasure card', 'draw'), back(st)];
     if (st.step === 'flood') return [pile('sea', st.floods, 'Turn over a flood card', 'flood'), ''];
     if (s === 'give' && st.can.takers.length) return giveScreen(st, hand);
     if (s === 'guide' && st.can.guide.length) return [nav('Guide') + '<p class="lead2">Who do you want to guide?</p>' + people(st, st.can.guide, { act: 'guide' }), ''];
@@ -162,9 +185,10 @@
       c.claim || st.roles[you] !== 'navigator' ? tile('treasure', `<img src="${pic(c.claim || pick || KINDS.find((k) => st.claimed[k] === null) || 'stone')}" alt="">`, 'Claim', c.claim) : tile('guide', `<img src="pics/guide.webp" alt="">`, 'Guide', c.guide.length),
     ];
     const look = st.tv ? '<button class="small quiet look-btn" data-do="look">Look around</button>' : '';
-    return [`<div class="tiles">${tiles.join('')}</div>${look}${who(st)}`, '<button class="big" data-do="stop">End turn</button>'];
+    return [`<div class="tiles">${tiles.join('')}</div>${look}${who(st)}`, `${c.undo ? '<div class="row">' : ''}${back(st)}<button class="big" data-do="stop">End turn</button>${c.undo ? '</div>' : ''}`];
   }
 
+  const back = (st) => (st.can.undo ? '<button class="big quiet" data-do="undo">Undo</button>' : '');
   const pile = (cls, n, title, act) => `<div class="piles"><h3>${title}</h3><button class="pile ${cls}" data-do="${act}" aria-label="${title}">${'<span></span>'.repeat(Math.min(4, n))}<em>${n}</em></button><p>${n} to go</p></div>`;
   // everybody's place and cards. o: { act, on: chosen seats }
   function people(st, list, o) {
@@ -195,11 +219,12 @@
     move: ['Move', 'Tap a glowing tile.'], shore: ['Shore up', 'Tap a glowing tile.'], guide: ['Guide', 'Tap a glowing tile.'], swim: ['Swim for it', 'Your tile sank. Tap a glowing tile.'],
     lift: ['Airlift', 'Tap a glowing tile.'], wall: ['Seawall', 'Tap any glowing tile.'],
   };
+  const QUICK = ['move', 'shore', 'guide']; // done as soon as the tile is tapped
   function placing(st) {
     const p = st.pick, [title, how] = PLACING[p.kind], art = p.kind === 'shore' || p.kind === 'wall' ? 'wall' : p.kind === 'lift' ? 'lift' : st.roles[p.who[0]];
     const hint = p.most > 1 && p.n < p.most ? `${how} You can shore up 2.` : how;
     return [`<div class="box place"><div class="art"><img src="${pic(art)}" alt=""></div><h3>${p.kind === 'guide' ? `Guide ${nameOf(p.who[0])}` : title}</h3><p class="spot">${p.n ? p.tiles.map((t, i) => place(t, p.wet[i])).join(' and ') : hint}</p></div>`,
-      `<div class="row">${p.kind === 'swim' ? '' : '<button class="big quiet" data-do="cancel">Cancel</button>'}<button class="big" id="p-confirm" data-do="confirm" ${p.n ? '' : 'disabled'}>Confirm</button></div>`];
+      `<div class="row">${p.kind === 'swim' ? '' : '<button class="big quiet" data-do="cancel">Cancel</button>'}${QUICK.includes(p.kind) && !p.n ? '' : `<button class="big" id="p-confirm" data-do="confirm" ${p.n ? '' : 'disabled'}>Confirm</button>`}</div>`];
   }
 
   function overScreen(st) {
@@ -250,7 +275,7 @@
       case 'pick-move': tell({ t: 'pick', kind: 'move' }); return;
       case 'pick-shore': tell({ t: 'pick', kind: 'shore' }); return;
       case 'place': if (st.pick) tell({ t: 'place', piece: st.pick.kind, step: st.pick.step, n: st.pick.n }); return;
-      case 'cancel': case 'confirm': case 'treasure': case 'stop': case 'draw': case 'flood': case 'escape': case 'again': case 'lobby': tell({ t: d.do }); return;
+      case 'cancel': case 'confirm': case 'treasure': case 'stop': case 'draw': case 'flood': case 'escape': case 'undo': case 'again': case 'lobby': tell({ t: d.do }); return;
       default:
     }
   });
