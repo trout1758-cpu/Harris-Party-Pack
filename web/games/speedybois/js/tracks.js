@@ -10,6 +10,13 @@
       Object.assign(this, { id, name, theme, w, h, cells: new Uint8Array(w * h).fill(T.SOLID), spikes: [], boosts: [], springs: [], gates: [], crates: [], hints: [], decor: [], path: [] });
     }
     at(x, y) { if (x < 0 || x >= this.w || y >= this.h) return T.SOLID; return y < 0 ? T.AIR : this.cells[y * this.w + x]; }
+    // is this side (-1 left, 1 right) of a tile a wall to jump off? Only walls three tiles tall or more. The picture marks the same ones white.
+    grips(x, y, d) {
+      const face = (j) => { const q = this.at(x, j); return (q === T.SOLID || q === T.HOOK) && this.at(x + d, j) === T.AIR; };
+      if (y < 0 || !face(y)) return false;
+      let n = 1; for (let j = y - 1; n < 3 && j >= 0 && face(j); j--) n++; for (let j = y + 1; n < 3 && face(j); j++) n++;
+      return n >= 3;
+    }
     fill(x, y, w, h, t = T.SOLID) { for (let j = Math.max(0, y); j < Math.min(this.h, y + h); j++) for (let i = Math.max(0, x); i < Math.min(this.w, x + w); i++) this.cells[j * this.w + i] = t; return this; }
     dig(x, y, w, h) { return this.fill(x, y, w, h, T.AIR); }
     ledge(x, y, w) { return this.fill(x, y, w, 1, T.LEDGE); }
@@ -82,7 +89,7 @@
       t.slope(88, 43, 3, 1).fill(94, 40, 5, 3).slope(99, 43, 3, -1);
       t.boost(95, 40, 1).spike(107, 43, 2);
       t.dig(112, 8, 11, 35);                       // up the air shaft
-      t.spring(116, 43, 34).ledge(114, 33, 6).spring(116, 33, 34);
+      t.spring(116, 43, 27.5).ledge(114, 33, 6).spring(116, 33, 27.5);
       t.dig(3, 0, 120, 23);                        // over the rooftops: to the left
       t.fill(114, 23, 9, 1, T.AIR);
       t.boost(103, 23, -1).fill(94, 21, 2, 2).spike(89, 23, 3);
@@ -104,18 +111,18 @@
       t.dig(3, 56, 98, 10);                        // bottom floor: right
       t.fill(34, 64, 3, 2).fill(42, 63, 3, 3).fill(50, 64, 3, 2).spike(46, 66, 3);
       t.tunnel(60, 66, 8, 56).crate([73, 64.5], [75, 64.5]).boost(27, 66, 1).spike(82, 66, 3);
-      t.dig(91, 40, 10, 26).spring(95, 66, 43);
+      t.dig(91, 40, 10, 26).spring(95, 66, 34.7);
       t.dig(16, 40, 85, 10);                       // second floor: left
       t.boost(84, 50, -1).ramp(74, 50, 3, -1).fill(70, 47, 4, 3).crate([72, 45.5]);
       t.dig(50, 50, 20, 3).ramp(50, 53, 3, -1).spike(57, 53, 7);
       t.hook(51, 41, 17, 2).hint('hook', 70, 40, 3.2, 8);
       t.tunnel(36, 50, 7, 40).spike(29, 50, 2);
-      t.dig(16, 24, 10, 26).spring(19, 50, 43);
+      t.dig(16, 24, 10, 26).spring(19, 50, 34.7);
       t.dig(16, 24, 85, 10);                       // third floor: right
       t.boost(31, 34, 1).slope(38, 34, 2, 1).fill(42, 32, 4, 2).slope(46, 34, 2, -1);
       t.crate([54, 32.5], [56, 31.5]).fill(60, 31, 14, 1).fill(56, 32, 2, 2);
       t.gate(62, 32, 1, 2, { x: 70, y: 34 }).spike(80, 34, 2).fill(85, 32, 2, 2);
-      t.dig(91, 5, 10, 29).spring(95, 34, 43);
+      t.dig(91, 5, 10, 29).spring(95, 34, 34.7);
       t.dig(3, 5, 98, 13);                         // top floor: left
       t.boost(82, 18, -1).fill(76, 16, 2, 2).fill(70, 15, 2, 3).crate([66, 16.5], [64, 15.5]);
       t.dig(40, 18, 18, 3).ramp(40, 21, 3, -1).spike(46, 21, 7);
@@ -135,7 +142,7 @@
       t.dig(84, 45, 18, 2).ramp(100, 47, 2, 1).spike(89, 47, 7);
       t.hook(84, 35, 16, 2).hint('hook', 80.5, 34, 3.4, 8);
       t.boost(106, 45, 1).fill(114, 43, 2, 2).spike(118, 45, 2);
-      t.dig(126, 10, 11, 35).spring(130, 45, 35).ledge(128, 35, 6).spring(130, 35, 35);
+      t.dig(126, 10, 11, 35).spring(130, 45, 28.3).ledge(128, 35, 6).spring(130, 35, 28.3);
       t.dig(3, 0, 134, 25);                        // out on the roof: left
       t.slope(110, 25, 3, -1).fill(104, 22, 6, 3).slope(98, 25, 3, 1).boost(105, 22, -1);
       t.crate([94, 23.500], [92, 23.500]).spike(87, 25, 2);

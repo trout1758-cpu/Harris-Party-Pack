@@ -12,10 +12,11 @@
 
   const C = SB.C = {
     STEP: 1 / 120, HW: 0.38, TALL: 1.6, LOW: 0.78,
-    G: 46, FALL: 26, RUN: 12.5, ACC: 38, AIR: 30, BRAKE: 60,
-    JUMP: 20.2, WALLX: 11.5, WALLY: 19.5, WALLFALL: 3,
-    BOOST: 19, SPRING: 30, SERUM: 17.5, CAR: 18,
-    HOOK: 11, SWING: 15,
+    // the first two rows are measured from footage of SpeedRunners, frame by frame (docs/games/speedybois.md)
+    G: 30, FALL: 23, RUN: 12.5, ACC: 26, PUSH: 11, AIR: 24, BRAKE: 50,
+    JUMP: 16.2, WALLX: 9.5, WALLY: 15.8, WALLFALL: 2,
+    BOOST: 19, SPRING: 24.2, SERUM: 17.5, CAR: 18,
+    HOOK: 13, SWING: 15,
     STUN: 1.0, SAFE: 1.3,
     VIEW: 34, SHRINK_AT: 40, SHRINK_FOR: 40, SMALLEST: 0.24, LIMIT: 120,
   };
@@ -171,21 +172,22 @@
           r.face = go;
           if (r.vx * go < 0) r.vx = toward(r.vx, 0, (r.ground ? C.BRAKE : C.AIR * 2.3) * dt);
           else if (Math.abs(r.vx) > Math.abs(want)) r.vx = toward(r.vx, want, (r.ground ? (up ? 16 : 8) : 0.8) * dt);
-          else r.vx = toward(r.vx, want, (r.ground ? C.ACC : C.AIR) * (r.serum ? 1.7 : 1) * dt);
+          else r.vx = toward(r.vx, want, (Math.abs(r.vx) > 9 ? C.PUSH : r.ground ? C.ACC : C.AIR) * (r.serum ? 1.7 : 1) * dt); // quick off the mark, then the last bit builds up
           if (r.ground && r.ramp && r.ramp * go < 0 && Math.abs(r.vx) < 19) r.vx += go * 17 * Math.abs(r.ramp) * dt; // downhill
         } else r.vx = toward(r.vx, 0, (r.ice ? 3 : r.stun ? 14 : r.ground ? C.BRAKE * 0.6 : 6) * dt);
 
         // ---- jumping
         // Only off a floor or a wall, never in mid-air. Both forgive a press that's a moment late.
-        if (r.ground) { r.coyote = 0.1; r.grip = 0; } else if (r.wall) { r.grip = 0.13; r.gripAt = r.wall; }
+        const hold = r.hold = !!r.wall && !r.ground && [0.3, 0.9, 1.4].some((h) => this.track.grips(Math.floor(r.x + r.wall * 0.7), Math.floor(r.y - h), -r.wall)); // on one of the walls marked white
+        if (r.ground) { r.coyote = 0.1; r.grip = 0; } else if (hold) { r.grip = 0.13; r.gripAt = r.wall; }
         if (can && r.buffer) {
           if (r.ground || r.coyote) { if (!r.low || this.boxFree(r.x, r.y, C.TALL, r.ramp ? 0.6 : 0)) this.leap(r, C.JUMP, 'jump'); }
-          else if (r.wall && x * r.wall > 0.3 && this.lip(r)) this.leap(r, 13, 'jump'); // shoulders over the edge: up and over it
+          else if (r.wall && x * r.wall > 0.3 && this.lip(r)) this.leap(r, 10.5, 'jump'); // shoulders over the edge: up and over it
           else if (r.grip && !r.car && r.vy > -C.WALLY) { r.vx = -r.gripAt * C.WALLX; r.face = -r.gripAt; r.lock = 0.16; this.leap(r, C.WALLY, 'walljump'); } // going up faster than that already, off a spring: leave it be
         }
-        if (r.cut && r.vy < -6 && !inp.jump) r.vy += C.G * 1.4 * dt;
+        if (r.cut && r.vy < -5 && !inp.jump) r.vy += C.G * 1.4 * dt;
         r.vy = Math.min(C.FALL + (inp.slide && !r.ground ? 6 : 0), r.vy + C.G * (inp.slide && !r.ground && can ? 1.7 : 1) * dt);
-        if (r.wall && !r.ground && r.vy > C.WALLFALL && can && !inp.slide && x * r.wall > 0.3) r.vy = toward(r.vy, C.WALLFALL, 170 * dt); // holding on to a wall
+        if (hold && !r.ground && r.vy > C.WALLFALL && can && !inp.slide && x * r.wall > 0.3) r.vy = toward(r.vy, C.WALLFALL, 170 * dt); // holding on to a wall
         this.slideBox(r, dt);
       }
       this.touch(r, can);
@@ -265,12 +267,12 @@
     letGo(r) {
       if (!r.hook) return;
       r.hook = null; r.hookWait = 0.1; r.coyote = 0; r.grip = 0; r.cut = false;
-      if (r.vy < 0) r.vy = Math.max(-16, r.vy * 1.08);
+      if (r.vy < 0) r.vy = Math.max(-13, r.vy);
       this.say('unhook', r);
     }
     swing(r, dt) {
       const h = r.hook;
-      r.vy += C.G * 0.62 * dt;
+      r.vy += 26 * dt;
       h.len = Math.max(2.2, h.len - 2.2 * dt); // reels in a little
       let nx = r.x + r.vx * dt, ny = r.y - 0.9 + r.vy * dt;
       const dx = nx - h.x, dy = ny - h.y, d = Math.hypot(dx, dy) || 1;
@@ -512,7 +514,7 @@
       if (r.car) return 'car';
       if (r.hook) return 'swing';
       if (r.low) return r.ground ? 'slide' : 'tuck';
-      if (!r.ground) return r.wall && r.vy > 0 && x * r.wall > 0.3 ? 'wall' : r.vy < 0 ? 'jump' : 'fall';
+      if (!r.ground) return r.hold && r.wall && r.vy > 0 && x * r.wall > 0.3 ? 'wall' : r.vy < 0 ? 'jump' : 'fall';
       return Math.abs(r.vx) > 0.6 ? 'run' : 'stand';
     }
   }

@@ -141,6 +141,25 @@ test('a wall jump works near the top of a wall too, and from wall to wall up a s
   assert.ok(q.y < 12, `got to ${q.y} in ${n}`);
 });
 
+test('the feel measured from the original: run-up, jump height and time in the air', () => {
+  const w = world(['a'], flat()), i = idle(), r = w.runners[0];
+  w.step(DT, { a: i }); i.x = 1;
+  run(w, 0.35, { a: i }); assert.ok(r.vx > 8 && r.vx < 10.5, `after 0.35 s: ${r.vx}`);
+  run(w, 0.65, { a: i }); assert.ok(r.vx > 12 && r.vx <= 12.6, `after 1 s: ${r.vx}`);
+  const y = r.y; let best = 0, t = 0;
+  i.jumps++; i.jump = true;
+  do { w.step(DT, { a: i }); best = Math.max(best, y - r.y); t += DT; } while (!r.ground && t < 3);
+  assert.ok(best > 3.8 && best < 4.6 && t > 0.95 && t < 1.15, `${best} high, ${t} s`);
+});
+
+test('only walls marked white can be jumped off: tall ones yes, steps and platform ends no', () => {
+  const t = flat(); t.fill(70, 5, 6, 25).fill(40, 20, 6, 1);
+  assert.ok(t.grips(70, 12, -1) && t.grips(75, 12, 1) && !t.grips(70, 12, 1) && !t.grips(40, 20, -1));
+  const w = world(['a'], t), i = idle(), r = w.runners[0];
+  w.step(DT, { a: i }); r.x = 39.6; r.y = 21.2; r.vy = 3; r.ground = false; r.coyote = 0; i.x = 1; i.jumps++; i.jump = true;
+  assert.ok(!run(w, 0.1, { a: i }).some((e) => e.type === 'walljump'));
+});
+
 test('a drop onto a downhill turns into speed, uphill slows you, and speed lasts in the air', () => {
   const drop = (dir, h) => { const t = flat(); t.ramp(70, 30, 20, -1); const w = world(['a'], t), i = idle(), r = w.runners[0]; w.step(DT, { a: i }); r.ground = false; r.coyote = 0; r.x = dir > 0 ? 72 : 88; r.y = (dir > 0 ? 12 : 28) - h; r.vy = 0; r.vx = dir * 8; r.face = dir; i.x = dir; let v = 0; for (let k = 0; k < 1.5 / DT; k++) { const g = r.ground; w.step(DT, { a: i }); if (!g && r.ground) { v = Math.abs(r.vx); break; } } return v; };
   assert.ok(drop(1, 5) > drop(1, 1) + 3, `${drop(1, 5)} ${drop(1, 1)}`);
@@ -167,7 +186,7 @@ test('sliding fits where standing doesn’t, and you can’t stand up under a lo
   assert.ok(w.runners[0].x > 76 && !w.runners[0].low, 'out the other side, standing');
 });
 
-test('the grapple only holds on striped ceilings', () => {
+test('the grapple only holds on marked ceilings', () => {
   for (const kind of [SB.T.SOLID, SB.T.HOOK]) {
     const t = flat(); t.fill(55, 22, 40, 1, kind);
     const w = world(['a'], t), i = idle();
