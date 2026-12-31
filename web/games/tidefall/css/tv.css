@@ -18,7 +18,6 @@ body.tv #gauge { width: 15vw; height: 15vw; max-width: 270px; max-height: 270px;
 /* a card passed from one name tag to another */
 .flying { position: fixed; left: 0; top: 0; z-index: 30; pointer-events: none; transition: transform .8s cubic-bezier(.4, .1, .3, 1); }
 .flying .tc { --w: 92px; margin: -64px 0 0 -46px; }
-.played .tc { --w: 176px; }
 #over { text-align: center; width: min(620px, 74vw); }
 #over h2 { font-size: 44px; color: #ffe08a; }
 #over.lost h2 { color: #9fd9ee; }
@@ -30,7 +29,10 @@ body.tv #gauge { width: 15vw; height: 15vw; max-width: 270px; max-height: 270px;
 .seat-tag.game { flex-flow: row wrap; justify-content: center; gap: 2px 8px; padding: 6px 14px; max-width: 330px; }
 .seat-tag.game > div:last-child { display: contents; }
 .seat-tag.game .stats { align-items: center; gap: 4px; flex-wrap: nowrap; }
-.seat-tag.game .stats.hand { flex-basis: 100%; gap: 7px; min-height: 40px; }
+.seat-tag.game .stats.hand { flex-basis: 100%; gap: 9px; min-height: 40px; padding-top: 6px; }
 .anchor.aside .seat-tag.game .stats.hand { flex-wrap: wrap; row-gap: 9px; }
-.played.beside { left: 292px; bottom: 24px; }
 .seat-tag .dot { background: var(--dot, var(--seat)); box-shadow: 0 0 0 2px #ffffff59; }
+/* how many of each card everybody holds, big enough to read from a seat away */
+.seat-tag .mc { width: 33px; height: 42px; }
+.seat-tag .mc img { width: 29px; height: 29px; }
+.seat-tag .mc b { min-width: 21px; height: 21px; border-radius: 11px; font-size: 16px; line-height: 21px; }

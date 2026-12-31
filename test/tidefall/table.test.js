@@ -42,22 +42,93 @@ test('lobby: the first phone is the host, four seats, a fifth watches, CPUs give
   assert.equal(T.g.level, 2);
 });
 
-test('a move: pick, tap, confirm on that phone only', () => {
-  const { T, w, pad } = game();
-  const me = pad(0), other = pad(1);
-  T.message(other, { t: 'pick', kind: 'move' });
+test('a move picked on the phone happens at a tap', () => {
+  const { T, pad } = game();
+  T.message(pad(1), { t: 'pick', kind: 'move' });
   assert.equal(T.picks.size, 0);
-  T.message(me, { t: 'pick', kind: 'move' });
+  T.message(pad(0), { t: 'pick', kind: 'move' });
   const to = T.options(0)[0], from = T.g.pos[0];
   assert.ok(!T.tap(from));
   assert.ok(T.tap(to));
-  assert.deepEqual(w.got[me].pick.tiles, [T.g.cells[to].tile]);
-  T.message(other, { t: 'confirm' });
-  assert.equal(T.g.pos[0], from);
-  T.message(me, { t: 'confirm' });
   assert.equal(T.g.pos[0], to);
   assert.equal(T.g.left, 2);
   assert.equal(T.picks.size, 0);
+});
+
+test('the board is open on your turn: tap a tile to go there, its badge to shore it up, and undo both', () => {
+  const { T, w, pad } = game();
+  T.g.roles = ['messenger', 'navigator'];
+  T.g.cells.forEach((c) => { c.st = 'dry'; });
+  const from = T.g.pos[0], [a, b] = R.moves(T.g, 0);
+  T.g.cells[a].st = 'flood';
+  assert.ok(!T.tap(from), 'nothing to do on your own dry tile');
+  assert.ok(T.tap(a, true));
+  assert.equal(T.g.cells[a].st, 'dry');
+  assert.equal(T.g.pos[0], from);
+  assert.ok(T.tap(b));
+  assert.equal(T.g.pos[0], b);
+  assert.equal(T.g.left, 1);
+  assert.ok(w.got[pad(0)].can.undo && !w.got[pad(1)].can.undo);
+  T.message(pad(1), { t: 'undo' });
+  assert.equal(T.g.pos[0], b);
+  T.message(pad(0), { t: 'undo' });
+  T.message(pad(0), { t: 'undo' });
+  assert.equal(T.g.pos[0], from);
+  assert.equal(T.g.cells[a].st, 'flood');
+  assert.equal(T.g.left, 3);
+  T.message(pad(0), { t: 'undo' });
+  assert.equal(T.g.left, 3);
+});
+
+test('the Engineer: two badges for one action, or the same one again for just that tile', () => {
+  const { T, pad } = game();
+  T.g.roles = ['engineer', 'navigator'];
+  T.g.cells.forEach((c) => { c.st = 'dry'; });
+  const [a, b] = R.moves(T.g, 0);
+  T.g.cells[a].st = T.g.cells[b].st = 'flood';
+  T.tap(a, true);
+  assert.equal(T.g.cells[a].st, 'flood');
+  T.tap(b, true);
+  assert.deepEqual([T.g.cells[a].st, T.g.cells[b].st, T.g.left], ['dry', 'dry', 2]);
+  T.message(pad(0), { t: 'undo' });
+  T.tap(a, true); T.tap(a, true);
+  assert.deepEqual([T.g.cells[a].st, T.g.cells[b].st, T.g.left], ['dry', 'flood', 2]);
+  // the only one left needs one tap
+  T.tap(b, true);
+  assert.deepEqual([T.g.cells[b].st, T.g.left], ['dry', 1]);
+});
+
+test('the Navigator taps a pawn and then a tile to guide it; the pawn again goes there', () => {
+  const { T } = game();
+  T.g.roles = ['navigator', 'messenger'];
+  T.g.cells.forEach((c) => { c.st = 'dry'; });
+  T.g.pos[1] = R.moves(T.g, 0)[0];
+  assert.ok(!T.tapPawn(0));
+  assert.ok(T.tapPawn(1));
+  const to = R.guides(T.g, 0, 1).find((c) => !R.moves(T.g, 0).includes(c) && c !== T.g.pos[0]);
+  assert.ok(T.tap(to));
+  assert.equal(T.g.pos[1], to);
+  T.undo(0);
+  T.tapPawn(1); T.tapPawn(1);
+  assert.equal(T.g.pos[0], T.g.pos[1]);
+  T.undo(0);
+  T.g.roles = ['pilot', 'messenger'];
+  assert.ok(!T.tapPawn(1));
+});
+
+test('decks: only the one whose turn it is, and a card turned over ends the undoing', () => {
+  const { T, w, pad } = game();
+  assert.ok(!T.tapDeck('draw'));
+  T.message(pad(0), { t: 'stop' });
+  assert.ok(w.got[pad(0)].can.undo, 'ending the turn too early can be undone');
+  assert.ok(!T.tapDeck('flood'));
+  T.g.deck.push('harp');
+  T.g.hands[0] = [];
+  assert.ok(T.tapDeck('draw'));
+  assert.deepEqual(T.g.hands[0], ['harp']);
+  assert.ok(!w.got[pad(0)].can.undo);
+  w.busy = true;
+  assert.ok(!T.tapDeck('draw'));
 });
 
 test('phones hear about it only when the board has finished, and nothing can be done meanwhile', () => {
