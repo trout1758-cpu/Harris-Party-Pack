@@ -59,32 +59,39 @@ for (const id of SB.TRACKS) {
   });
 }
 
-test('jumping: held goes much higher than tapped, and a press in mid-air does nothing', () => {
+test('jumping: held goes much higher than tapped, and there is one more in mid-air, not two', () => {
   const top = (hold, again) => {
     const w = world(['a']), i = idle();
     run(w, 0.1, { a: i });
     let best = 0;
     i.jumps++; i.jump = true;
-    for (let k = 0; k < 0.8 / DT; k++) {
+    for (let k = 0; k < 1.6 / DT; k++) {
       if (k * DT > hold) i.jump = false;
-      if (again && (k === 30 || k === 60)) { i.jumps++; i.jump = true; }
+      if (again && (k === 40 || (again > 1 && k === 80))) { i.jumps++; i.jump = true; }
       w.step(DT, { a: i });
       best = Math.max(best, 30 - w.runners[0].y);
     }
     return best;
   };
-  const tap = top(0.07), held = top(1), again = top(1, true);
+  const tap = top(0.07), held = top(1), again = top(1, 1), more = top(1, 2);
   assert.ok(held > 4 && held < 5, `held ${held}`);
   assert.ok(tap > 2 && tap < held - 1, `tap ${tap}`);
-  assert.ok(Math.abs(again - held) < 0.01, `again ${again}`);
+  assert.ok(again > held + 1.5 && again < held + 3, `again ${again}`);
+  assert.ok(Math.abs(more - again) < 0.01, `a third ${more}`);
 });
 
-test('no jump after running off an edge, letting go of the rope or being thrown', () => {
+test('the mid-air jump: once after a fall, back again after a floor, a wall or the rope', () => {
   const w = world(['a']), i = idle(), r = w.runners[0];
+  const press = () => { i.jumps++; i.jump = true; return run(w, 0.1, { a: i }).filter((e) => e.type === 'airjump').length; };
   run(w, 0.1, { a: i });
-  r.y = 15; r.vy = 0; r.ground = false; run(w, 0.2, { a: i });
-  i.jumps++; i.jump = true; const vy = r.vy;
-  assert.ok(!run(w, 0.1, { a: i }).some((e) => /jump/.test(e.type)) && r.vy > vy);
+  r.y = 10; r.vy = 0; r.ground = false; r.coyote = 0; run(w, 0.3, { a: i });
+  assert.equal(press(), 1); assert.ok(r.vy < 0);
+  run(w, 0.4, { a: i }); assert.equal(press(), 0);
+  run(w, 2, { a: i }); assert.ok(r.ground);
+  r.y = 10; r.vy = 0; r.ground = false; r.coyote = 0; run(w, 0.3, { a: i });
+  assert.equal(press(), 1);
+  r.hook = { x: r.x, y: r.y - 4, len: 4 }; i.hook = false; run(w, 0.3, { a: i });
+  assert.equal(press(), 1);
 });
 
 test('pressing jump never spoils a spring: before, on or after it, beside a wall or not', () => {

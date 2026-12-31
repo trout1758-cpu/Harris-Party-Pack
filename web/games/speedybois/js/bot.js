@@ -53,6 +53,7 @@
         // the way goes on higher up, across a gap
         if (r.ground && to.y < r.y - 0.8 && !r.ramp && !this.rampTo(w, r, dir, 2) && !w.solid(Math.floor(r.x + dir * 1.2), Math.floor(r.y + 0.5))) need = high = true;
         if (need && r.ground) this.jump(high ? 0.45 : 0.3);
+        else if (!r.ground && !r.wall && r.again && r.vy > 1 && this.skill > 0.4 && to.y < r.y - 1.2) this.jump(0.4); // falling short: once more
         else if (!r.ground && r.wall && r.vy > 0) { // up it if that's the way, otherwise let go and drop
           if (!hint('slide') && (to.y < r.y - 1 || w.lip(r))) this.jump(0.45); else i.x = 0;
         }

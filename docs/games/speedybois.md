@@ -19,7 +19,7 @@ During a race each runner has a card (portrait, place, item, and a bar that fill
 | | Phone, held sideways | Switch / Xbox / PlayStation | Keyboard (J joins) |
 | --- | --- | --- | --- |
 | Run | left side: stick | left stick, D-pad | A, D |
-| Jump (hold: higher; only off a floor or a wall with a bumpy white edge; hold into that wall: slide down it slowly; jump there: kick off) | Jump | bottom button | W, Space |
+| Jump (hold: higher; off a floor or a wall with a bumpy white edge, then once more in mid-air; hold into that wall: slide down it slowly; jump there: kick off) | Jump | bottom button | W, Space |
 | Slide (under low walls, faster downhill, ducks a Swap Claw) | Slide | left shoulder or trigger, stick down | S |
 | Grapple (hold on to ceilings with a white line, let go on the way up) | Grapple | left button, right shoulder or trigger | K |
 | Item | Item | right or top button | L |
@@ -30,7 +30,7 @@ During a race each runner has a card (portrait, place, item, and a bar that fill
 
 ### How the movement was tuned
 
-Nathan sent nine recordings of SpeedRunners (2026-12-31) to match. Runners were tracked against the platforms frame by frame, taking one crate as one tile: a run of about 12.5 tiles a second that takes more than half a second to build, a full jump of about 4 tiles that lasts about a second, falling at 30 tiles/s², wall kicks that gain nearly 4 tiles, swings at about 16 tiles a second on ropes of up to 13. `C` in `js/world.js` holds the numbers. The original also has a second jump in mid-air; ours doesn't, because Nathan asked for none.
+Nathan sent nine recordings of SpeedRunners (2026-12-31) to match. Runners were tracked against the platforms frame by frame, taking one crate as one tile: a run of about 12.5 tiles a second that takes more than half a second to build, a full jump of about 4 tiles that lasts about a second, falling at 30 tiles/s², wall kicks that gain nearly 4 tiles, swings at about 16 tiles a second on ropes of up to 13. `C` in `js/world.js` holds the numbers. A second jump in mid-air, about 3 tiles high; a floor, a marked wall or the rope gives it back. It never slows a runner who is rising faster, so it can't spoil a spring.
 
 White marks what can be used, as in the original: `Track.grips` decides which walls can be jumped off (three tiles or taller), and the picture and the rules both ask it.
 
