@@ -167,12 +167,12 @@
           if (Math.abs(x) > 0.3 && r.vx * Math.sign(x) < 5) r.vx = toward(r.vx, Math.sign(x) * 5, C.ACC * dt);
           r.vx = clamp(r.vx, -22, 22);
         } else if (Math.abs(x) > 0.15) {
-          const go = Math.sign(x), want = go * top * Math.min(1, Math.abs(x) * 1.35);
+          const go = Math.sign(x), up = r.ground && r.ramp * go > 0 ? Math.abs(r.ramp) : 0, want = go * top * Math.min(1, Math.abs(x) * 1.35) * (1 - 0.2 * up);
           r.face = go;
           if (r.vx * go < 0) r.vx = toward(r.vx, 0, (r.ground ? C.BRAKE : C.AIR * 2.3) * dt);
-          else if (Math.abs(r.vx) > Math.abs(want)) r.vx = toward(r.vx, want, (r.ground ? 7 : 3) * dt);
+          else if (Math.abs(r.vx) > Math.abs(want)) r.vx = toward(r.vx, want, (r.ground ? (up ? 16 : 8) : 0.8) * dt);
           else r.vx = toward(r.vx, want, (r.ground ? C.ACC : C.AIR) * (r.serum ? 1.7 : 1) * dt);
-          if (r.ground && r.ramp && r.ramp * go < 0 && Math.abs(r.vx) < 17) r.vx += go * 9 * Math.abs(r.ramp) * dt; // downhill
+          if (r.ground && r.ramp && r.ramp * go < 0 && Math.abs(r.vx) < 19) r.vx += go * 17 * Math.abs(r.ramp) * dt; // downhill
         } else r.vx = toward(r.vx, 0, (r.ice ? 3 : r.stun ? 14 : r.ground ? C.BRAKE * 0.6 : 6) * dt);
 
         // ---- jumping
@@ -228,7 +228,10 @@
         const back = this.boxFree(r.x, f, h, this.rampFound ? 0.62 : 0.02);
         if (back || f >= r.y) r.y = f;
         else { r.x -= r.vx * dt; r.vx = 0; }
-        r.vy = 0; r.ground = true; r.ramp = this.rampFound;
+        // coming down on a slope that falls away the way you're going: the drop turns into speed
+        const rp = this.rampFound;
+        if (!was && rp && rp * r.face < 0 && r.vx * r.face > -1) r.vx = r.face * Math.max(Math.abs(r.vx), Math.min(23, (Math.abs(r.vx) + Math.abs(rp) * r.vy) / (1 + rp * rp)));
+        r.vy = 0; r.ground = true; r.ramp = rp;
       } else { r.y = ny; r.ground = false; r.ramp = 0; }
     }
     nearRamp(r) { const j = Math.floor(r.y - 0.02); for (const dx of [-0.5, 0, 0.5]) for (const dj of [0, 1]) if (RAMP[this.tile(Math.floor(r.x + dx), j + dj)]) return true; return false; }
@@ -245,7 +248,7 @@
             const len = Math.hypot(x - r.x, y - (r.y - 0.9));
             r.hook = { x, y: Math.floor(y) + 1, len: Math.max(2.2, len) };
             r.low = false;
-            const go = Math.max(Math.abs(r.vx), C.SWING);
+            const go = Math.max(Math.min(24, Math.hypot(r.vx, Math.max(0, r.vy) * 0.8)), C.SWING); // the faster in, the faster round
             r.vx = r.face * go; r.vy = Math.min(r.vy, 6);
             r.ground = false;
             this.say('hook', r, { hx: x, hy: y });

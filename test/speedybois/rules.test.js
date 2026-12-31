@@ -141,6 +141,19 @@ test('a wall jump works near the top of a wall too, and from wall to wall up a s
   assert.ok(q.y < 12, `got to ${q.y} in ${n}`);
 });
 
+test('a drop onto a downhill turns into speed, uphill slows you, and speed lasts in the air', () => {
+  const drop = (dir, h) => { const t = flat(); t.ramp(70, 30, 20, -1); const w = world(['a'], t), i = idle(), r = w.runners[0]; w.step(DT, { a: i }); r.ground = false; r.coyote = 0; r.x = dir > 0 ? 72 : 88; r.y = (dir > 0 ? 12 : 28) - h; r.vy = 0; r.vx = dir * 8; r.face = dir; i.x = dir; let v = 0; for (let k = 0; k < 1.5 / DT; k++) { const g = r.ground; w.step(DT, { a: i }); if (!g && r.ground) { v = Math.abs(r.vx); break; } } return v; };
+  assert.ok(drop(1, 5) > drop(1, 1) + 3, `${drop(1, 5)} ${drop(1, 1)}`);
+  assert.ok(drop(-1, 6) <= SB.C.RUN + 0.1, 'none of it uphill');
+  const after = (air) => { const w = world(['a']), i = idle(), r = w.runners[0]; w.step(DT, { a: i }); if (air) { r.y = 12; r.ground = false; r.coyote = 0; } r.vx = 19; i.x = 1; run(w, 0.5, { a: i }); return r.vx; };
+  assert.ok(after(true) > 18 && after(false) < 16);
+});
+
+test('a faster runner swings faster, and lets go with that speed', () => {
+  const out = (v) => { const t = flat(); t.fill(55, 22, 60, 1, SB.T.HOOK); const w = world(['a'], t), i = idle(), r = w.runners[0]; w.step(DT, { a: i }); r.y = 28; r.ground = false; r.vx = v; r.vy = 0; i.hook = true; i.hooks++; run(w, 0.3, { a: i }); i.hook = false; run(w, 0.05, { a: i }); assert.ok(!r.hook); return Math.hypot(r.vx, r.vy); };
+  assert.ok(out(20) > out(8) + 1.5, `${out(20)} ${out(8)}`);
+});
+
 test('sliding fits where standing doesn’t, and you can’t stand up under a low roof', () => {
   const t = flat(); t.fill(70, 20, 6, 9); // one tile of room at y 29
   const w = world(['a'], t), i = idle(); i.x = 1;
