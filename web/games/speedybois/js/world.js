@@ -14,7 +14,7 @@
     STEP: 1 / 120, HW: 0.38, TALL: 1.6, LOW: 0.78,
     // the first two rows are measured from footage of SpeedRunners, frame by frame (docs/games/speedybois.md)
     G: 30, FALL: 23, RUN: 12.5, ACC: 26, PUSH: 11, AIR: 24, BRAKE: 50,
-    JUMP: 16.2, WALLX: 9.5, WALLY: 15.8, WALLFALL: 2,
+    JUMP: 16.2, AGAIN: 13, WALLX: 9.5, WALLY: 15.8, WALLFALL: 2,
     BOOST: 19, SPRING: 24.2, SERUM: 17.5, CAR: 18,
     HOOK: 13, SWING: 15,
     STUN: 1.0, SAFE: 1.3,
@@ -60,7 +60,7 @@
       this.runners = runners.map((r, i) => ({
         id: r.id, i,
         x: s.x - i * 0.55 * s.dir, y: s.y, vx: 0, vy: 0, face: s.dir,
-        ground: true, ramp: 0, low: false, wall: 0, grip: 0, gripAt: 0, coyote: 0, buffer: 0, lock: 0, cut: false,
+        ground: true, ramp: 0, low: false, wall: 0, grip: 0, gripAt: 0, coyote: 0, buffer: 0, lock: 0, cut: false, again: true,
         hook: null, miss: null, hookWait: 0,
         stun: 0, safe: 0, ice: 0, serum: 0, car: 0, tripped: '',
         item: null, bomb: null, itemWait: 0,
@@ -177,13 +177,20 @@
         } else r.vx = toward(r.vx, 0, (r.ice ? 3 : r.stun ? 14 : r.ground ? C.BRAKE * 0.6 : 6) * dt);
 
         // ---- jumping
-        // Only off a floor or a wall, never in mid-air. Both forgive a press that's a moment late.
+        // Off a floor or a wall, both of which forgive a press that's a moment late, and then once more in
+        // mid-air. A floor, a wall marked white or the rope gives that second one back.
         const hold = r.hold = !!r.wall && !r.ground && [0.3, 0.9, 1.4].some((h) => this.track.grips(Math.floor(r.x + r.wall * 0.7), Math.floor(r.y - h), -r.wall)); // on one of the walls marked white
+        if (r.ground || hold) r.again = true;
         if (r.ground) { r.coyote = 0.1; r.grip = 0; } else if (hold) { r.grip = 0.13; r.gripAt = r.wall; }
         if (can && r.buffer) {
           if (r.ground || r.coyote) { if (!r.low || this.boxFree(r.x, r.y, C.TALL, r.ramp ? 0.6 : 0)) this.leap(r, C.JUMP, 'jump'); }
           else if (r.wall && x * r.wall > 0.3 && this.lip(r)) this.leap(r, 10.5, 'jump'); // shoulders over the edge: up and over it
           else if (r.grip && !r.car && r.vy > -C.WALLY) { r.vx = -r.gripAt * C.WALLX; r.face = -r.gripAt; r.lock = 0.16; this.leap(r, C.WALLY, 'walljump'); } // going up faster than that already, off a spring: leave it be
+          else if (r.again && !r.grip && !r.car && r.vy > -C.AGAIN && !(r.vy > 0 && this.floor(r.x, r.y, r.y + r.vy * 0.12 + 0.2, false) !== null)) { // about to land: that press is for the floor
+            const cut = r.cut || r.vy > 0;
+            r.again = false; if (Math.abs(x) > 0.3) r.face = Math.sign(x);
+            this.leap(r, C.AGAIN, 'airjump'); r.cut = cut; // never slower than you were rising
+          }
         }
         if (r.cut && r.vy < -5 && !inp.jump) r.vy += C.G * 1.4 * dt;
         r.vy = Math.min(C.FALL + (inp.slide && !r.ground ? 6 : 0), r.vy + C.G * (inp.slide && !r.ground && can ? 1.7 : 1) * dt);
@@ -266,7 +273,7 @@
     }
     letGo(r) {
       if (!r.hook) return;
-      r.hook = null; r.hookWait = 0.1; r.coyote = 0; r.grip = 0; r.cut = false;
+      r.hook = null; r.again = true; r.hookWait = 0.1; r.coyote = 0; r.grip = 0; r.cut = false;
       if (r.vy < 0) r.vy = Math.max(-13, r.vy);
       this.say('unhook', r);
     }

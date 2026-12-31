@@ -167,7 +167,6 @@
       if (r.hook || r.miss) { // the rope runs from the hand to where it caught
         const h = r.hook || r.miss, m = g.getTransform().inverse(), x = m.a * hand[0] + m.c * hand[1] + m.e, y = m.b * hand[0] + m.d * hand[1] + m.f, hx = h.x - r.x, hy = h.y - r.y;
         g.beginPath(); g.moveTo(x, y); g.lineTo(hx, hy); g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = '#2f9dff55'; g.lineWidth = 0.42; g.stroke(); g.restore(); g.strokeStyle = '#39a4ff'; g.lineWidth = 0.15; g.stroke(); g.strokeStyle = '#e4faff'; g.lineWidth = 0.07; g.stroke();
-        g.save(); g.translate(hx, hy); g.rotate(Math.atan2(hy - y, hx - x)); g.beginPath(); g.moveTo(-0.5, 0); g.lineTo(0.05, 0); g.moveTo(-0.28, -0.36); g.quadraticCurveTo(0.2, -0.34, 0.1, 0); g.quadraticCurveTo(0.2, 0.34, -0.28, 0.36); g.strokeStyle = INK; g.lineWidth = 0.24; g.stroke(); g.strokeStyle = '#aab0c2'; g.lineWidth = 0.12; g.stroke(); g.restore();
       }
       if (r.ice > 0) { g.fillStyle = '#9feaff90'; g.strokeStyle = '#e9fdff'; g.lineWidth = 0.1; g.beginPath(); g.roundRect(-0.95, -2.4, 1.9, 2.45, 0.2); g.fill(); g.stroke(); g.beginPath(); g.moveTo(-0.55, -1.6); g.lineTo(-0.2, -1.8); g.moveTo(-0.55, -1.2); g.lineTo(0.1, -1.72); g.stroke(); }
       if (r.stun > 0) for (let i = 0; i < 3; i++) { const a = t * 6 + i * 2.1; star(g, Math.cos(a) * 0.65, -1.72 + Math.sin(a) * 0.16, 0.19, '#ffd84d'); }
@@ -215,6 +214,7 @@
         if (b.kind === 'dot') { g.beginPath(); g.arc(b.x, b.y, s, 0, 7); g.fill(); }
         else if (b.kind === 'square') g.fillRect(b.x - s, b.y - s / 2, s * 2, s);
         else if (b.kind === 'ring') { g.beginPath(); g.arc(b.x, b.y, s, 0, 7); g.strokeStyle = b.color; g.lineWidth = 0.07; g.stroke(); }
+        else if (b.kind === 'puff') { g.beginPath(); g.ellipse(b.x, b.y, 0.4 + 0.8 * (1 - k), 0.16 + 0.3 * (1 - k), 0, 0, 7); g.strokeStyle = b.color; g.lineWidth = 0.05 + 0.2 * k; g.stroke(); }
         else if (b.kind === 'star') star(g, b.x, b.y, s, b.color, b.r);
         else if (b.kind === 'zap') { g.save(); g.translate(b.x, b.y); g.rotate(b.r * 0.2); g.beginPath(); g.moveTo(-s * 1.6, -s * 0.3); g.lineTo(s * 0.2, -s * 0.5); g.lineTo(-s * 0.2, s * 0.2); g.lineTo(s * 1.6, s * 0.1); g.strokeStyle = b.color; g.lineWidth = 0.11; g.stroke(); g.restore(); }
         else if (b.kind === 'feather') { g.save(); g.translate(b.x, b.y); g.rotate(b.r); g.beginPath(); g.ellipse(0, 0, s * 1.3, s * 0.4, 0, 0, 7); g.fill(); g.restore(); }
@@ -228,6 +228,7 @@
       const p = e.id && people(e.id), col = p ? p.color : '#fff';
       switch (e.type) {
         case 'land': for (const d of [-1, 1]) for (let i = 0; i < 3; i++) this.bit(e.x, e.y - 0.05, d * (1 + Math.random() * 3), -Math.random() * 1.500, '#ffffffc0', 0.35, 0.18); break;
+        case 'airjump': this.bit(e.x, e.y, 0, 0, '#ffffff', 0.28, 1, 'puff'); this.burst(e.x, e.y, ['#fff'], 5, 2.5, { life: 0.25, size: 0.12 }); break;
         case 'walljump': this.burst(e.x, e.y, ['#fff'], 6, 3, { life: 0.3, size: 0.15 }); break;
         case 'knock': this.burst(e.x, e.y - 0.8, ['#ffd84d', '#fff', col], 14, 8, { kind: 'star', size: 0.26, grav: 12 }); this.shake = Math.max(this.shake, 0.6); break;
         case 'got': this.burst(e.x, e.y - 1, ['#ffd84d', '#ff8a2b', '#fff'], 14, 7, { size: 0.18, grav: 10 }); break;
