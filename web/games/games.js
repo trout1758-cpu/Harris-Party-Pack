@@ -10,8 +10,8 @@ window.PACK_GAMES = [
     minutes: '20–30',
     tagline: 'An inmate is digging out. Seal every tunnel before the deck runs dry.',
     about: 'Take turns laying tunnel cards from your phone. Every edge has to match, tunnel to tunnel and dirt to dirt, and every exit needs a flashlight dead end or a loop before the pile runs out. Talk it over, but keep your cards to yourself.',
-    cover: 'games/alcatraz/cover.svg',
-    // how its box looks on the shelf
+    cover: 'games/alcatraz/cover.webp',
+    // its colors and font: the title beside the box, and the box itself while its cover loads
     box: { bg: '#14161c', edge: '#2a2d36', ink: '#f5c84b', font: "'Black Ops One', Rubik, sans-serif" },
   },
   {
@@ -22,7 +22,7 @@ window.PACK_GAMES = [
     minutes: '15–30',
     tagline: 'Answer the prompt with a note made only from the words you’re dealt.',
     about: 'Everyone gets a pile of 50 random words on their phone. Drag them onto your note paper to answer the prompt, in three minutes flat. Every note is read out with no names on it, then everyone votes for the best one. First to 3 points wins, and anyone extra can join the audience and vote.',
-    cover: 'games/cutitout/cover.svg',
+    cover: 'games/cutitout/cover.webp',
     box: { bg: '#b98a57', edge: '#7a5532', ink: '#fbf8ef', font: 'Bungee, Rubik, sans-serif' },
   },
   {
@@ -33,7 +33,7 @@ window.PACK_GAMES = [
     minutes: '60–90',
     tagline: 'Build roads and towns on a little island, trade with the table, and race to 10 points.',
     about: 'Everyone builds on the same 3D island in the middle of the table. Your phone is your hand of cards. Roll by flicking the dice off your phone, trade with each other or the bank, and build your way across the island. First to 10 points wins. Also in the box: Westbound, a railroad race across a map of America for 2 to 4 players. CPU players can fill empty seats.',
-    cover: 'games/settlers/cover.svg',
+    cover: 'games/settlers/cover.webp',
     box: { bg: '#1d5f80', edge: '#14465f', ink: '#ffcf6b', font: 'Bungee, Rubik, sans-serif' },
   },
   {
@@ -44,7 +44,7 @@ window.PACK_GAMES = [
     minutes: '5–20',
     tagline: 'Little tanks, bouncing shells. Last tank rolling wins.',
     about: 'Drive a tiny tank around the arena and fire shells that bounce off the walls. Up to four players on phones, Wii Remotes, gamepads or the keyboard, in free-for-all or teams. Short on players? Add Computer tanks, or team up against them in the co-op campaign.',
-    cover: 'games/ricochet/cover.svg',
+    cover: 'games/ricochet/cover.webp',
     box: { bg: '#2a2230', edge: '#1c1a22', ink: '#ffcd45', font: "'Lilita One', Bungee, Rubik, sans-serif" },
   },
   {
@@ -55,7 +55,7 @@ window.PACK_GAMES = [
     minutes: '25–60',
     tagline: 'Roll through the farm year, bring in the harvests, and grow the biggest farm.',
     about: 'One lap of the board is one farm year. Roll on your phone and your truck drives through the months. Every harvest you land on pays you for your fields and cattle, then the bills come due. Buy more land, cattle and machines with Deal cards and a bank loan, and be the first to grow your farm to the goal. CPU farmers can fill empty seats.',
-    cover: 'games/farms/cover.svg',
+    cover: 'games/farms/cover.webp',
     box: { bg: '#a8322a', edge: '#6e1d17', ink: '#f7eed6', font: "'Abril Fatface', Georgia, serif" },
   },
   {
@@ -66,7 +66,7 @@ window.PACK_GAMES = [
     minutes: '2–5',
     tagline: 'Everyone rings a bell or two. Together it’s a song, more or less.',
     about: 'Each phone is a bell with one note of the song. Tiles roll down the alley in your color; tap when yours lands and your phone rings. There’s no backing track, so the tune is only as good as the band. Listen back to exactly what you played, and save the good ones.',
-    cover: 'games/garbageband/cover.svg',
+    cover: 'games/garbageband/cover.webp',
     box: { bg: '#3a2145', edge: '#1d8a76', ink: '#ffbe4d', font: "'Permanent Marker', Bungee, sans-serif" },
   },
   {
@@ -77,7 +77,7 @@ window.PACK_GAMES = [
     minutes: '5–15',
     tagline: 'Masked heroes on the run. Fall off the screen and you’re out.',
     about: 'Design a masked hero that’s all yours, then race over the rooftops, through a villain’s lair and around a museum after dark. Trip each other with banana peels and homing missiles, and swing over the gaps on your grapple. The screen follows whoever’s in front, and the last one on it wins.',
-    cover: 'games/speedybois/cover.jpg',
+    cover: 'games/speedybois/cover.webp',
     box: { bg: '#174a92', edge: '#0a1a3c', ink: '#ffc83c', font: "Bangers, Bungee, Rubik, sans-serif" },
   },
   {

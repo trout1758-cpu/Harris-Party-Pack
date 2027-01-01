@@ -62,7 +62,7 @@ web/games/alcatraz/
   js/board.js      draws the table on a canvas (TV and phones)
   js/tv.js         runs the game and tells each phone only what it may see
   pad/             the phone page
-  cover.svg        the box art on the home screen
+  cover.webp       the box art on the home screen
 test/alcatraz/     rules tests: node --test test/alcatraz/*.test.js
 tools/alcatraz/playtest/   a simple bot that plays thousands of games to check difficulty
 ```

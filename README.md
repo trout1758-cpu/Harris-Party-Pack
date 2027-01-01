@@ -108,12 +108,12 @@ Each game is self-contained in `web/games/<id>/`:
 web/games/<id>/
   index.html     the TV: the game's lobby (with the QR code) and the game itself
   pad/           the phone page
-  cover.svg      the box art on the home screen's shelf
+  cover.webp     the front of its box on the home screen's shelf (900 x 1200, its title in the picture)
 ```
 
 1. Make the folder. The TV page includes `../../shared/pack.css` and `../../shared/pack.js` (Settings, Back, the TV remote, going home). Give the lobby `class="screen pack-lobby"` (the shared layout: the game's pitch on the left, the join card on the right) and call `PACK.bar(lobbyElement, { rules: templateElement })` (add `music: true` if the game has music) so **All games**, **How to play**, **Music** and **Settings** sit in the same top-right spot as on the home screen and in every other game. Use `PACK.seats` for the seat list (crown on the host, ✕ to remove a player), `PACK.lobbyHint` for the line under **Start**, `PACK.endButtons` for the end screen, `PACK.gameBack` for the Back button, `PACK.toast` for pop-up messages and `PACK.joinUrl` for the QR code's address. On the phone, `PHONE.waitText`, `PHONE.CROWN` and `PHONE.REMOVED` keep the waiting screen worded the same. Connections (rejoining, an audience) are the game's own. The phone page includes `../../../shared/phone.js` (the phone's id and name, following the TV).
 2. On the TV, answer every phone that joins from somewhere else with `PACK.wrongGame(msg, '<id>')` (see `web/games/alcatraz/js/tv.js`); on the phone, connect with `PHONE.query('<id>')` and call `PHONE.follow(msg)` on every message. For the TV remote, include `shared/tvremote.js` on the TV and `shared/remote.js` on the phone, and call `TVREMOTE.on(ws)` and `REMOTE.on(ws)` before setting `ws.onmessage`.
-3. Add the game to `web/games/games.js`: its title, player count, length, a short description and how its box looks.
+3. Add the game to `web/games/games.js`: its title, player count, length, a short description and its colors. Its box is a picture made from the game itself: add `tools/covers/<id>.js` and run `node tools/covers/shoot.js <id>` (run it again when the game's looks change).
 
 Push to `main`, then press **Check for updates** in the app: the new game appears on the shelf.
 
