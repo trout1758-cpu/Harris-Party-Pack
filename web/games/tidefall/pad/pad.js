@@ -1,4 +1,4 @@
-// Tidefall — a player's phone, laid out like Settlers' (settlers/pad/pad.js): your treasure cards
+// Forgotten Island — a player's phone, laid out like Settlers' (settlers/pad/pad.js): your treasure cards
 // always across the top, the middle is what you can do now, End turn alone at the bottom. The big
 // screen sends how things stand once it has finished showing them, so the phone never gets ahead.
 (function () {

@@ -1,4 +1,4 @@
-// Tidefall — reads a .glb file: still meshes with their materials and pictures inside, which is all
+// Forgotten Island — reads a .glb file: still meshes with their materials and pictures inside, which is all
 // the treasures need (no animation, no skins, no compression). Baked shade (occlusionTexture) is left
 // out: in these files it is nearly black, and would keep the sky's light off them.
 import * as THREE from '../../../settlers/js/vendor/three.module.min.js';

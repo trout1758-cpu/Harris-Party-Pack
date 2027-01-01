@@ -1,4 +1,4 @@
-// Tidefall — the things that stand on the island, all made here: a plain wooden pawn for
+// Forgotten Island — the things that stand on the island, all made here: a plain wooden pawn for
 // each adventurer, the four treasures (from their files), the helicopter, and the pieces
 // on the cards. Used by the board and by tools/tidefall/pictures.js (the phones' pictures).
 import * as THREE from '../../../settlers/js/vendor/three.module.min.js';

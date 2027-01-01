@@ -1,4 +1,4 @@
-// Tidefall — the shapes the island can have, 24 tiles each, and where everything goes round one
+// Forgotten Island — the shapes the island can have, 24 tiles each, and where everything goes round one
 // so that it always fits the screen. No page code, so it can be tested.
 //   ISLES.list[i]   { name, cells: [[column, row]], w, h, next, round }
 //                   next, round: the cells beside each, without and with the corners
@@ -47,20 +47,21 @@
 
   // The view never moves, so the island is made to fit it. All in the board's units (a tile is
   // PITCH of them), [0, 0] in the middle of the screen, x right and z down.
-  //   -> { k: the island's size (1: as big as it gets), raft: how far to each side the decks
+  //   -> { k: the island's size (1: as big as it gets on a tablet; a TV has more room), raft: how far to each side the decks
   //        lie, stands: where the four treasures stand, each [x, z] in tiles from the middle }
   const PITCH = 1.44, RAFT_Z = 3.9, STAND = 0.46; // (STAND: a treasure's rock, in tiles)
-  function fit(i, { aspect = 1.6, tv = false, height = 800 } = {}) {
+  function fit(i, { aspect = 1.6, tv = false, height = 800, most = 2 } = {}) {
     const { cells, w, h } = list[i], mid = cells.map(([x, y]) => [x - (w - 1) / 2, y - (h - 1) / 2]);
-    const raft = tv ? Math.max(5.4, Math.min(6, 3.375 * aspect)) : 6.9;
+    const high = 5.87 * Math.max(1, 1.6 / aspect); // from the middle of the screen to its top
+    const raft = tv ? high * aspect - 2 : 6.9;
     // a raft takes this much room; on a tablet it turns to whoever's turn it is
     const inner = raft - 1.4, top = RAFT_Z - (tv ? 0.9 : 1.4);
-    // on a TV the name tags stand down both sides, and what's nearer looks wider
-    const wide = (z) => (tv ? 3.37 * Math.max(1.6, Math.min(aspect, 2)) * (1 - 0.0403 * z) : 7.35);
-    const clear = (k) => mid.every(([x, z]) => (Math.abs(x) + 0.5) * PITCH * k <= wide((z + 0.5) * PITCH * k) && ((Math.abs(x) + 0.5) * PITCH * k <= inner || (z + 0.5) * PITCH * k <= top));
+    // on a TV the name tags stand down both sides
+    const wide = tv ? high * aspect * 0.59 : 7.35;
+    const clear = (k) => mid.every(([x, z]) => (Math.abs(x) + 0.5) * PITCH * k <= wide && ((Math.abs(x) + 0.5) * PITCH * k <= inner || (z + 0.5) * PITCH * k <= top));
     // (on a tablet there's a name tag at the top and one at the bottom, 105 pixels each)
-    const tall = tv ? 4.33 : 5.87 * Math.max(1, 1.6 / aspect) * (1 - 210 / height);
-    let k = Math.min(1, 6 / h, tall / (h / 2) / PITCH);
+    const tall = tv ? 5.2 * (high / 5.87) : high * (1 - 210 / height);
+    let k = Math.min(most, tv ? 1.2 : 1, tall / (h / 2) / PITCH);
     while (k > 0.5 && !clear(k)) k -= 0.01;
     if (!i && k > 0.99) return { k, raft, stands: [[-2.12, -2.12], [2.12, -2.12], [2.12, 2.12], [-2.12, 2.12]] };
     // the treasures go as near their corner as there's open water for them
@@ -70,13 +71,14 @@
       let best = null, least = Infinity;
       for (let x = -1; x <= 6; x += 0.1) for (let z = 0; z <= 4; z += 0.1) {
         const p = [sx * x, sz * z], X = x * u, Z = p[1] * u;
-        if (X > wide(Z) - (tv ? 0.65 * k : 0.35) || Z > (tv ? 4.1 : Math.min(3.75, tall - 0.55 * k)) || Z < (tv ? -4.7 : -Math.min(3.75, tall - 0.55 * k)) || (X > inner - 0.6 && Z > top - 0.6) || (!tv && p[0] * u < -5.6 && Z < -2.2)) continue;
+        if (X > wide - (tv ? 0.65 * k : 0.35) || Math.abs(Z) > Math.min(tv ? 5 : 3.75, tall - 0.55 * k) || (X > inner - 0.6 && Z > top - 0.6) || (!tv && p[0] * u < -5.6 && Z < -2.2)) continue;
         if (stands.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 1.15)) continue;
         const d = Math.min(...mid.map(([a, b]) => Math.hypot(Math.max(0, Math.abs(a - p[0]) - 0.455), Math.max(0, Math.abs(b - p[1]) - 0.455))));
         if (d < 0.3) continue;
         const cost = Math.hypot(p[0] - want[0], p[1] - want[1]) + Math.max(0, STAND - d) * 4;
         if (cost < least - 1e-9) { least = cost; best = p; }
       }
+      if (!best && k > 0.6) return fit(i, { aspect, tv, height, most: k - 0.02 }); // no room for it: a smaller island
       stands.push(best || want);
     }
     return { k, raft, stands };

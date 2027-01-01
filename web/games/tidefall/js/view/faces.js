@@ -1,4 +1,4 @@
-// Tidefall — the two faces of a tile, drawn on a canvas: its picture with a stone rim, its name
+// Forgotten Island — the two faces of a tile, drawn on a canvas: its picture with a stone rim, its name
 // on a strip along the bottom, and a sign in the corner for what is there (a treasure, the
 // helipad, or the adventurer who starts there). Flooded: the same place under blue water.
 const { TILES, TREASURES } = window.TILES;

@@ -1,4 +1,4 @@
-// Tidefall — the 24 places on the island, and which picture each one has.
+// Forgotten Island — the 24 places on the island, and which picture each one has.
 //
 // THE ONE PLACE to change a picture: `art` is the name of a picture in art/ (art/<art>.jpg, and
 // a smaller copy in art/small/). null: there is no picture yet, so the tile shows a placeholder.

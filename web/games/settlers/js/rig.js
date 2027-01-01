@@ -15,7 +15,7 @@
 //                    o (another game's board; Game of Farms uses it): whole(state) -> { dist,
 //                    focus } the view of the whole board, near(state) the closest zoom, pan
 //                    how far the middle may move, clear how low the camera may come,
-//                    still: the whole board, always: nothing anybody does moves the view
+//                    still: the whole board, always, from straight above: nothing moves the view
 // On a TV everyone looks from the same side, so there "down" is always the bottom edge and a
 // turn does the opposite: it leaves the lean alone and turns the board (setTv, turnTo).
 //
@@ -314,7 +314,7 @@
 
     // a new game starts from the eagle's eye view of the whole island (a TV: the tilted one)
     function reset() {
-      Object.assign(s, { tilted: s.tv, spin: s.base, focus: [0, 0], tilt: TILT });
+      Object.assign(s, { tilted: s.tv && !o.still, spin: s.base, focus: [0, 0], tilt: TILT });
       was = null;
       s.dist = range()[1];
       glide = null;

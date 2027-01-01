@@ -1,4 +1,4 @@
-// Tidefall — a CPU adventurer. next(g, seat) gives its next move as [action, ...arguments] for
+// Forgotten Island — a CPU adventurer. next(g, seat) gives its next move as [action, ...arguments] for
 // rules.js, or null when it has nothing to do. It plays for the team: it tries out every way to
 // spend the rest of its turn and takes the one that leaves everybody best off (score). It never
 // looks at the order of the decks, only at what everybody at the table could know.

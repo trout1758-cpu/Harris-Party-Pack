@@ -1,5 +1,5 @@
-/* Tidefall — the board's screen. The table, name tags and lobby card are Settlers'
-   (settlers/css/tablet.css); this is only what's Tidefall's own. */
+/* Forgotten Island — the board's screen. The table, name tags and lobby card are Settlers'
+   (settlers/css/tablet.css); this is only what's Forgotten Island's own. */
 html, body { background: #14506e; }
 .logo { color: #dff6ff; text-shadow: 0 4px 0 #1b7f9c, 0 10px 24px #0007; }
 .seat-tag .stats.hand { gap: 7px; align-items: center; flex-wrap: wrap; justify-content: center; min-height: 38px; padding-top: 3px; }

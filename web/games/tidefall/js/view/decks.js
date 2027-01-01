@@ -1,4 +1,4 @@
-// Tidefall — the two decks, on rafts moored beside the island: treasure cards on one, flood cards
+// Forgotten Island — the two decks, on rafts moored beside the island: treasure cards on one, flood cards
 // on the other, each with its discards next to it. Cards turn over there, come up to be read, and
 // go to a player, to the discards or under the sea.
 //

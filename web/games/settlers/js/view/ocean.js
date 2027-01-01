@@ -62,7 +62,7 @@ export function offTile(x, z) {
 }
 // a map of it for a set of land tiles ([x, z] of each): the true distance to the nearest, and
 // a rounder one that runs smoothly across bays, for the color of the shallows. off: how far a
-// spot is from one tile, for a board with tiles of another shape (Tidefall's are square)
+// spot is from one tile, for a board with tiles of another shape (Forgotten Island's are square)
 export function coastMap(land, size = 160, off = offTile) {
   const reach = land.reduce((m, [x, z]) => Math.max(m, Math.abs(x), Math.abs(z)), 0) + FAR + 1;
   const near = new Float32Array(size * size).fill(FAR), round = new Float32Array(size * size);

@@ -1,4 +1,4 @@
-// Tidefall — how a card looks, the same on the big screen and on the phones (css/cards.css).
+// Forgotten Island — how a card looks, the same on the big screen and on the phones (css/cards.css).
 //   CARDS.html(kind)      a treasure card, an Airlift, a Seawall or the High Tide
 //   CARDS.mini(kind, n, always)   the small one on a name tag; always: its number even when it's 1
 (function (root) {

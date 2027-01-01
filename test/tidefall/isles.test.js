@@ -20,12 +20,12 @@ test('24 island shapes: 24 tiles each, in one piece, all different', () => {
 test('every shape fits every screen: on it, clear of the decks, with open water for the treasures', () => {
   for (const tv of [false, true]) for (const [aspect, height] of [[1.33, 768], [1.6, 800], [1.6, 600], [1.78, 720], [1.78, 1080], [2.1, 800]]) ISLES.list.forEach((s, i) => {
     const f = ISLES.fit(i, { aspect, tv, height }), u = ISLES.PITCH * f.k, name = `${s.name} ${tv ? 'tv' : 'tablet'} ${aspect} ${height}`;
-    assert.ok(f.k >= 0.6 && f.k <= 1, `${name}: size ${f.k}`);
-    assert.ok(s.h * u <= 6 * ISLES.PITCH + 1e-9, name);
+    assert.ok(f.k >= 0.6 && f.k <= (tv ? 1.2 : 1), `${name}: size ${f.k}`);
+    assert.ok(s.h * u <= 10.4 * Math.max(1, 1.6 / aspect) + 1e-9, name);
     const at = s.cells.map(([x, y]) => [x - (s.w - 1) / 2, y - (s.h - 1) / 2]);
     for (const [x, z] of at) assert.ok((Math.abs(x) + 0.5) * u < f.raft - 1.35 || (z + 0.5) * u < ISLES.RAFT_Z - (tv ? 0.85 : 1.35), `${name}: a tile under a deck`);
     f.stands.forEach((p, a) => {
-      assert.ok(Math.abs(p[1]) * u < (tv ? 4.75 : 3.8) || !i, name);
+      assert.ok(Math.abs(p[1]) * u < (tv ? 5.1 : 3.8) || !i, name);
       for (const [x, z] of at) assert.ok(Math.hypot(Math.max(0, Math.abs(x - p[0]) - 0.455), Math.max(0, Math.abs(z - p[1]) - 0.455)) > 0.16, `${name}: treasure ${a} on a tile`);
       for (let b = 0; b < a; b++) assert.ok(Math.hypot(p[0] - f.stands[b][0], p[1] - f.stands[b][1]) > 1.1, `${name}: treasures on top of each other`);
     });
