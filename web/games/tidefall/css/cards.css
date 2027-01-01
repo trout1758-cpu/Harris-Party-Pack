@@ -1,4 +1,4 @@
-/* Tidefall — the cards (js/cards.js). --w: a card's width */
+/* Forgotten Island — the cards (js/cards.js). --w: a card's width */
 .tc { --w: 168px; width: var(--w); height: calc(var(--w) * 1.4); box-sizing: border-box; padding: calc(var(--w) * .06); border-radius: calc(var(--w) * .09); display: flex; flex-direction: column; align-items: center; text-align: center; color: #fffaf0; background: var(--c); border: calc(var(--w) * .035) solid #fbf1d9; box-shadow: 0 12px 28px #0008; }
 .tc-art { flex: 1; min-height: 0; width: 100%; display: grid; place-items: center; }
 .tc-art img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 4px 5px #0006); }

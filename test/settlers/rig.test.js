@@ -298,13 +298,14 @@ test('two fingers moving together only pan; spreading them zooms too; neither en
   clock.t = 1000; assert.deepEqual(g.poll(), []);
 });
 
-test('a board that stays put (Tidefall): nothing moves the view but whose turn it is', () => {
+test('a board that stays put (Forgotten Island): nothing moves the view but whose turn it is', () => {
   for (const tv of [false, true]) {
     const r = RIG.createRig({ still: true });
     r.fit({ w: W, h: H });
     r.setTv(tv, 0); r.reset();
     const v = r.view(LATER);
-    assert.equal(r.state.tilted, tv);
+    assert.deepEqual(v.tilt, [0, 0]);
+    for (const edge of [1, 2, 0]) { r.setEdge(edge, LATER); assert.deepEqual(r.view(LATER), v); }
     r.drag(40, -25, 300, 300, LATER); r.two(300, 300, 260, 340, 1.8, LATER); r.zoom(2, 300, 300, LATER); r.flip(LATER); r.show([4, 4], LATER); r.wide(true, LATER);
     assert.deepEqual(r.view(LATER * 2), v);
   }

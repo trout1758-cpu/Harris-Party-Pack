@@ -1,4 +1,4 @@
-// Tidefall — the island: 24 stone tiles in the sea, the adventurers on them, and the four
+// Forgotten Island — the island: 24 stone tiles in the sea, the adventurers on them, and the four
 // treasures on rocks at the corners. Everything moves by a promise, so main.js can act a turn out
 // one thing after another.
 //

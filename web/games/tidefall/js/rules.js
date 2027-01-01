@@ -1,4 +1,4 @@
-// Tidefall — the rules, with no page code, so they can be tested and played by CPUs.
+// Forgotten Island — the rules, with no page code, so they can be tested and played by CPUs.
 //
 // The island is 24 cells in one of the shapes in isles.js. Each
 // cell holds one of the 24 places (tiles.js), dry, flooded, or gone.

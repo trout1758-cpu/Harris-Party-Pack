@@ -1,4 +1,4 @@
-// Tidefall — the table: who sits where, what each phone may do, and what it is told. No page
+// Forgotten Island — the table: who sits where, what each phone may do, and what it is told. No page
 // code, so it can be tested. main.js gives it the connection and draws what it says.
 //
 // On your turn the board is open: tap a tile you can reach to go there, tap the seawall badge on a

@@ -1,4 +1,4 @@
-// Tidefall — draws its box on the home shelf from the Watchtower tile's picture: 900 by 1200, top 84 px left clear
+// Forgotten Island — draws its box on the home shelf from the Watchtower tile's picture: 900 by 1200, top 84 px left clear
 // for the pack's strip.  node tools/tidefall/cover.js cover.png   (needs Playwright), then save it as web/games/tidefall/cover.webp
 const { chromium } = require('playwright'); const fs = require('fs'); const G = require('path').join(__dirname, '../../web');
 (async () => {
@@ -18,7 +18,7 @@ const { chromium } = require('playwright'); const fs = require('fs'); const G = 
   <image id="art" href="data:image/jpeg;base64,${b64(G + '/games/tidefall/art/watchtower.jpg')}" x="-310" y="0" width="1210" height="1210"/>
   <rect y="620" width="900" height="380" fill="url(#shade)"/>
   <g clip-path="url(#wet)"><image href="data:image/jpeg;base64,${b64(G + '/games/tidefall/art/watchtower.jpg')}" x="-310" y="0" width="1210" height="1210" filter="url(#wob)"/><rect y="940" width="900" height="270" fill="url(#sea)"/></g>
-  ${[0, 1].map((w) => `<g clip-path="url(#${w ? 'wet' : 'dry'})"><g transform="translate(450 1010) scale(1 1.42)" font-family="Bungee" font-size="157" text-anchor="middle" ${w ? 'filter="url(#wob)"' : 'filter="url(#soft)"'}><text textLength="800" lengthAdjust="spacingAndGlyphs" stroke="#06263f" stroke-width="26" stroke-linejoin="round" ${w ? 'opacity=".75"' : ''}>TIDEFALL</text><text textLength="800" lengthAdjust="spacingAndGlyphs" fill="url(#${w ? 'aqua' : 'gold'})">TIDEFALL</text></g></g>`).join('')}
+  ${[0, 1].map((w) => `<g clip-path="url(#${w ? 'wet' : 'dry'})">${[['FORGOTTEN', 812, 800, 112, 1.3], ['ISLAND', 1012, 740, 180, 1.2]].map(([t, y, len, size, tall]) => `<g transform="translate(450 ${y}) scale(1 ${tall})" font-family="Bungee" font-size="${size}" text-anchor="middle" filter="url(#${w ? 'wob' : 'soft'})"><text textLength="${len}" lengthAdjust="spacingAndGlyphs" stroke="#06263f" stroke-width="26" stroke-linejoin="round" ${w ? 'opacity=".75"' : ''}>${t}</text><text textLength="${len}" lengthAdjust="spacingAndGlyphs" fill="url(#${w ? 'aqua' : 'gold'})">${t}</text></g>`).join('')}</g>`).join('')}
   <path d="${top}" fill="none" stroke="#eafcff" stroke-width="7" stroke-linecap="round" opacity=".95"/><path d="${wave(Y + 15, 11, 330, 0.75)}" fill="none" stroke="#bff3fa" stroke-width="3" opacity=".55"/>
   <text x="450" y="1096" font-family="Rubik" font-weight="700" font-size="39" fill="#eafcff" text-anchor="middle">Save the treasures. Beat the sea.</text>
   <text x="450" y="1150" font-family="Rubik" font-weight="600" font-size="28" fill="#9fe0ec" text-anchor="middle">Co-op for 2 to 4 players</text></svg>`;

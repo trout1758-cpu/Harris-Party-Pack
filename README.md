@@ -12,7 +12,7 @@ Open the app on the TV (or a computer, or an Android tablet), tap a game on the 
 | [Game of Farms](docs/games/farms.md) | Farm-year board game: roll through the year, bring in the harvests, buy land on a bank loan, grow the biggest farm | 2 to 6 (CPUs can fill seats) |
 | [Speedy Bois](docs/games/speedybois.md) | Running race around a looping track: fall off the screen and you're out. Everyone designs their own masked hero. Phones, Switch and other game controllers, or the keyboard | 1 to 6 (CPU runners can fill spots) |
 | [Garbage Band](docs/games/garbageband.md) | Play a song together, one bell each: tiles roll toward you, you tap, and your phone rings. No backing track | 1 to 12 |
-| [Tidefall](docs/games/tidefall.md) | Co-op board game on a sinking island: shore up the tiles, claim four treasures, fly home together | 2 to 4 (CPUs can fill seats) |
+| [Forgotten Island](docs/games/tidefall.md) | Co-op board game on a sinking island: shore up the tiles, claim four treasures, fly home together | 2 to 4 (CPUs can fill seats) |
 
 More games are on the way; each one lives in its own folder (see [Adding a game](#adding-a-game)).
 

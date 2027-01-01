@@ -1,4 +1,4 @@
-// Tidefall — makes the pictures on the cards and the phones' buttons (web/games/tidefall/pad/pics/):
+// Forgotten Island — makes the pictures on the cards and the phones' buttons (web/games/tidefall/pad/pics/):
 // the board's own models (js/view/figures.js) on a clear background, nothing round them.
 // Run it again after changing a model:  node tools/tidefall/pictures.js [only these]   (needs Playwright)
 'use strict';

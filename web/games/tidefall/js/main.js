@@ -1,4 +1,4 @@
-// Tidefall — the big screen: it runs the table (table.js) and acts out what happens on the
+// Forgotten Island — the big screen: it runs the table (table.js) and acts out what happens on the
 // island. Phones talk to it through the pack's local server: /ws?role=game.
 // The sea, the camera, the name tags, the sounds and steering from a phone are Settlers' own.
 import { createWorld } from '../../settlers/js/view/world.js';
@@ -401,7 +401,7 @@ function setTv(on) {
   T.refresh();
 }
 setTv(tv);
-PACK.bar(document.body, { music: 'settings', rules: $('rules'), settings: [{ title: 'Tidefall', toggles: [{
+PACK.bar(document.body, { music: 'settings', rules: $('rules'), settings: [{ title: 'Forgotten Island', toggles: [{
   label: 'Playing on', choices: ['Tablet', 'TV'], value: tv ? 'TV' : 'Tablet',
   set(v) { remember('screen', v.toLowerCase()); setTv(v === 'TV'); },
 }, {

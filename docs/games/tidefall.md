@@ -1,4 +1,6 @@
-# Tidefall
+# Forgotten Island
+
+(It was called Tidefall until January 2027, and still is in the code: the folder, the id and saved settings.)
 
 *Part of the [Harris Party Pack](../../README.md).*
 
@@ -27,7 +29,7 @@ A co-op board game on a sinking island. Everyone plays on the same side: claim t
 
 **The island** in the lobby (or on the first phone) picks one of 24 shapes, all 24 tiles. They are drawn as rows of `#` in `js/isles.js`, which also works out how big each can be and where its treasures stand so that it clears the name tags and the decks on any screen.
 
-The whole board is always on the screen at one size, and nothing moves the view: from straight above on a tablet, tilted on a TV. (The camera is [Settlers](settlers.md)', with the rig's `still` option.) On a tablet the board faces whoever has something to do. On a TV (**Settings > Playing on**) phones steer the pieces.
+The whole board is always on the screen at one size, and nothing moves the view: it's always seen from straight above. (The camera is [Settlers](settlers.md)', with the rig's `still` option.) On a tablet the board faces whoever has something to do. On a TV (**Settings > Playing on**) phones steer the pieces.
 
 On your turn everything in reach glows. Tap a tile to go there at once, or the seawall badge in a flooded tile's corner to shore it up. The Engineer taps two badges for one action, or the same one twice for just that tile. The Navigator taps somebody's pawn, then a tile. **Undo** on the phone takes back moves, shoring up and giving, one at a time, until a card is turned over or a treasure is claimed.
 
@@ -47,5 +49,5 @@ Replace its `.glb` in `web/games/tidefall/models/` (still, no compression, best 
 
 - `js/rules.js` the rules, `js/cpu.js` the CPUs, `js/table.js` seats, phones and what each may do. None of them touch the page; tests are in `test/tidefall/`.
 - `js/main.js` the big screen, `js/view/` the 3D island and models, `js/cards.js` the cards, `pad/` the phone.
-- The sea, camera, name tags, sounds and steering are Settlers' own files, so a change to those reaches Tidefall.
+- The sea, camera, name tags, sounds and steering are Settlers' own files, so a change to those reaches Forgotten Island.
 - `tools/tidefall/pictures.js` makes `pad/pics/` from the 3D models. Run it again after changing one.

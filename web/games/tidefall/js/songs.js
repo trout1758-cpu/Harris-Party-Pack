@@ -1,4 +1,4 @@
-// Tidefall — the music: our own quiet tunes, played by shared/music.js.
+// Forgotten Island — the music: our own quiet tunes, played by shared/music.js.
 //   lobby   "Before the Tide"   a slow rocking figure, like a boat at its rope
 //   island  "Slack Water"       long soft chords with a few drops of melody
 //   rising  "Slack Water" a shade darker, for when the water is high

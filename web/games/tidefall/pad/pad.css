@@ -1,5 +1,5 @@
-/* Tidefall — the phone. The layout is Settlers' (settlers/pad/pad.css); here are the colors of
-   a deeper sea, the treasure cards, and the few screens that are Tidefall's own. */
+/* Forgotten Island — the phone. The layout is Settlers' (settlers/pad/pad.css); here are the colors of
+   a deeper sea, the treasure cards, and the few screens that are Forgotten Island's own. */
 :root { --sea: #0c3044; --sea-2: #17617c; --lamp: #ffd479; }
 .logo { color: #dff6ff; text-shadow: 0 4px 0 #1b7f9c; }
 .top { padding: 14px 62px 14px 14px; }

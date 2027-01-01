@@ -82,7 +82,7 @@ window.PACK_GAMES = [
   },
   {
     id: 'tidefall',
-    title: 'Tidefall',
+    title: 'Forgotten Island',
     kind: 'Co-op sinking island game',
     players: [2, 4],
     minutes: '20–40',

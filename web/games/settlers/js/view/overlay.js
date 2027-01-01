@@ -19,7 +19,7 @@ export function cardsText(cards) {
 }
 
 // hud: the layer over the canvas. on: { move(seat, edge, pos), drop(seat), badge(seat, choice) }
-// and, for another game's name tags (Tidefall's): stats(entry) -> what goes under the name
+// and, for another game's name tags (Forgotten Island's): stats(entry) -> what goes under the name
 export function createOverlay(hud, on) {
   const anchors = new Map(); // seat -> { anchor, tag, edge }
   let mode = 'lobby';
