@@ -80,7 +80,7 @@ web/games/cutitout/
   css/note.css        the note paper and the tile looks
   css/tv.css          the TV
   pad/                the phone page
-  cover.svg           the box on the home screen's shelf
+  cover.webp          the box on the home screen's shelf
 ```
 
 A note is always drawn 460 × 396 "note pixels" and scaled as a whole to fit the screen it's on, so a line that fits on one phone fits on the TV and on every other phone.

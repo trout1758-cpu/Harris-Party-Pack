@@ -17,17 +17,11 @@
     const b = document.createElement('button');
     b.className = 'box';
     b.style.background = g.box.bg;
-    b.style.color = g.box.ink;
-    b.style.setProperty('--edge', g.box.edge);
     b.setAttribute('aria-label', `${g.title}: ${g.kind}`);
-    const t = document.createElement('span');
-    t.className = 'box-title';
-    t.style.fontFamily = g.box.font;
-    t.textContent = g.title;
     const img = document.createElement('img');
     img.src = g.cover;
     img.alt = '';
-    b.append(t, img);
+    b.append(img);
     b.addEventListener('focus', () => pick(i));
     b.addEventListener('click', () => { pick(i); $('play').focus(); });
     boxes.appendChild(b);
@@ -40,6 +34,8 @@
     if (!g) return;
     Array.from(boxes.children).forEach((b, k) => b.classList.toggle('on', k === i));
     $('f-cover').src = g.cover;
+    $('f-box').style.background = g.box.bg;
+    $('f-box').style.setProperty('--edge', g.box.edge);
     $('f-title').textContent = g.title;
     $('f-title').style.fontFamily = g.box.font;
     $('f-title').style.color = g.box.ink;
