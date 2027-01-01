@@ -82,7 +82,7 @@
     const out = [];
     if (R.claimable(g, seat)) return [['claim']];
     const wet = R.shores(g, seat);
-    if (g.roles[seat] === 'engineer' && wet.length > 1) { for (let i = 0; i < wet.length; i++) for (let j = 0; j < i; j++) out.push(['shore', [wet[i], wet[j]]]); } else for (const c of wet) out.push(['shore', [c]]);
+    if (g.roles[seat] === 'engineer' && !g.more && wet.length > 1) { for (let i = 0; i < wet.length; i++) for (let j = 0; j < i; j++) out.push(['shore', [wet[i], wet[j]]]); } else for (const c of wet) out.push(['shore', [c]]);
     for (const c of R.moves(g, seat)) out.push(['move', c]);
     for (const w of R.takers(g, seat)) for (const k of KINDS) if (g.claimed[k] === null && g.hands[seat].includes(k) && g.hands[w].length < R.LIMIT) out.push(['give', w, k]);
     if (g.roles[seat] === 'navigator') {
@@ -99,7 +99,7 @@
     const seen = new Map();
     const look = (s, m0) => {
       for (const m of choices(s, seat)) {
-        const n = after(s, seat, m), key = `${n.left}|${n.flew}|${n.pos}|${n.cells.map((c) => c.st[0]).join('')}|${n.hands.map((h) => h.slice().sort()).join('/')}`;
+        const n = after(s, seat, m), key = `${n.left}|${n.flew}|${!!n.more}|${n.pos}|${n.cells.map((c) => c.st[0]).join('')}|${n.hands.map((h) => h.slice().sort()).join('/')}`;
         if (seen.has(key)) continue;
         seen.set(key, 1);
         const v = score(n) + (n.phase === 'act' ? n.left * 0.01 : 0);

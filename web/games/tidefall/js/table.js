@@ -181,7 +181,7 @@
     // kind -> the cells it can go to, and doing it
     const kinds = {
       move: { cells: (s) => R.moves(T.g, s), go: (s, p) => R.move(T.g, s, p.cells[0]) },
-      shore: { cells: (s) => R.shores(T.g, s), go: (s, p) => R.shore(T.g, s, p.cells), most: (s) => (T.g.roles[s] === 'engineer' ? 2 : 1) },
+      shore: { cells: (s) => R.shores(T.g, s), go: (s, p) => R.shore(T.g, s, p.cells) },
       guide: { cells: (s, p) => R.guides(T.g, s, p.who[0]), go: (s, p) => R.guide(T.g, s, p.who[0], p.cells[0]) },
       swim: { cells: (s) => (T.g.swim.includes(s) ? R.swims(T.g, s) : []), go: (s, p) => R.swim(T.g, s, p.cells[0]) },
       lift: { cells: (s, p) => R.lifts(T.g, s, p.who), go: (s, p) => R.lift(T.g, s, p.who, p.cells[0]) },
@@ -193,7 +193,6 @@
       for (const s of T.g.swim) if (!picks.has(s) || picks.get(s).kind !== 'swim') picks.set(s, { kind: 'swim', who: [s], cells: [], at: ++stamp });
     }
     const options = (seat) => { const p = picks.get(seat); return p && T.g ? kinds[p.kind].cells(seat, p) : []; };
-    const most = (seat) => { const k = kinds[picks.get(seat).kind]; return k.most ? k.most(seat) : 1; };
     function pick(seat, kind, who) {
       if (!Object.prototype.hasOwnProperty.call(kinds, kind) || kind === 'swim') return false;
       const list = Array.isArray(who) ? who.map(Number).filter((w) => T.seats[w]) : [seat];
@@ -206,8 +205,7 @@
     function toggle(seat, cell) {
       const p = picks.get(seat);
       if (!p || !options(seat).includes(cell)) return false;
-      if (p.cells.includes(cell)) p.cells = p.cells.filter((c) => c !== cell);
-      else p.cells = p.cells.concat(cell).slice(-most(seat));
+      p.cells = p.cells.includes(cell) ? [] : [cell];
       return true;
     }
     const QUICK = ['move', 'shore', 'guide']; // done at a tap: there's Undo
@@ -222,11 +220,8 @@
     function tap(cell, badge = false) {
       if (T.phase !== 'play' || deps.busy()) return false;
       for (const [seat, p] of [...picks].sort((a, b) => b[1].at - a[1].at)) {
-        const again = p.cells.includes(cell), before = p.cells.length;
         if (!toggle(seat, cell)) continue;
-        // (two tiles for one action: the second tap does both, and the first tile again does just that one)
-        if (again && p.kind === 'shore') p.cells = [cell];
-        if (QUICK.includes(p.kind) && (again || before + 1 >= Math.min(most(seat), options(seat).length))) return confirm(seat);
+        if (QUICK.includes(p.kind)) return confirm(seat);
         changed();
         return true;
       }
@@ -269,9 +264,9 @@
     function place(seat, cell) {
       const p = picks.get(seat);
       if (!p || deps.busy() || !options(seat).includes(cell)) return;
-      if (most(seat) > 1) { toggle(seat, cell); changed(); return; }
       p.cells = [cell];
-      confirm(seat);
+      // (the Engineer's second tile is free: straight on to it)
+      if (confirm(seat) && p.kind === 'shore' && T.g.more && pick(seat, 'shore')) changed();
     }
     // what each person is steering, for remote.js
     const placements = () => (T.phase !== 'play' || deps.busy() ? [] : [...picks].map(([seat, p]) => ({ seat, kind: p.kind, step: p.at, n: p.cells.length, first: null, shape: 'hex', ids: options(seat) })));
@@ -323,7 +318,7 @@
       };
       if (!g) return st;
       Object.assign(st, {
-        turn: g.turn, step: g.phase, left: g.left, draws: g.draws, floods: g.floods, gauge: g.level, rate: R.GAUGE[g.level] || 0, claimed: g.claimed,
+        turn: g.turn, step: g.phase, left: g.left, more: !!g.more, draws: g.draws, floods: g.floods, gauge: g.level, rate: R.GAUGE[g.level] || 0, claimed: g.claimed,
         swim: g.swim, full: R.full(g), over: g.over,
         roles: g.roles, hands: g.hands, on: g.pos.map((c) => g.cells[c].tile), at: g.pos, wet: g.pos.map((c) => g.cells[c].st), flew: g.flew,
         ready: R.ready(g),
@@ -335,7 +330,7 @@
           guide: g.pos.map((_, i) => i).filter((i) => R.guides(g, seat, i).length), wall: R.walls(g, seat).length, lift: R.holds(g, seat, 'lift'), escape: R.escapes(g, seat), undo: canUndo(seat),
         };
         const k = picks.get(seat);
-        st.pick = k ? { kind: k.kind, who: k.who, step: k.at, tiles: k.cells.map((c) => g.cells[c].tile), wet: k.cells.map((c) => g.cells[c].st), n: k.cells.length, most: most(seat) } : null;
+        st.pick = k ? { kind: k.kind, who: k.who, step: k.at, tiles: k.cells.map((c) => g.cells[c].tile), wet: k.cells.map((c) => g.cells[c].st), n: k.cells.length } : null;
       }
       return st;
     }

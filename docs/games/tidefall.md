@@ -33,7 +33,7 @@ In the lobby each player can pick their adventurer on their phone, one each. Eve
 
 The whole board is always on the screen at one size, and nothing moves the view: it's always seen from straight above. (The camera is [Settlers](settlers.md)', with the rig's `still` option.) On a tablet the board faces whoever has something to do. On a TV (**Settings > Playing on**) phones steer the pieces.
 
-On your turn everything in reach glows. Tap a tile to go there at once, or the seawall badge in a flooded tile's corner to shore it up. The Engineer taps two badges for one action, or the same one twice for just that tile. The Navigator taps somebody's pawn, then a tile. **Undo** on the phone takes back moves, shoring up and giving, one at a time, until a card is turned over or a treasure is claimed.
+On your turn everything in reach glows. Tap a tile to go there at once, or the seawall badge in a flooded tile's corner to shore it up. The Engineer's first tile costs an action and a second one is then free, as long as nothing else is done in between. The Navigator taps somebody's pawn, then a tile. **Undo** on the phone takes back moves, shoring up and giving, one at a time, until a card is turned over or a treasure is claimed.
 
 The two decks lie on rafts beside the island with their discards. The one to draw from glows, and can be tapped there or on the phone. Cards turn over at their deck, come up to be read, and go to the player's name tag, the discards or the sea. The phone then shows them arrive in the hand.
 

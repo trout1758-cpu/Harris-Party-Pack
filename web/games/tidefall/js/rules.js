@@ -97,8 +97,10 @@
     if (!acting(g, seat)) return [];
     return g.roles[seat] === 'pilot' && !g.flew ? anywhere(g, g.pos[seat]) : walks(g, seat);
   }
+  // more: the Engineer has shored up one tile, and a second from the same spot is free
+  const freely = (g, seat) => !!g.more && !g.over && g.turn === seat && g.phase === 'act' && !waiting(g);
   function shores(g, seat) {
-    return acting(g, seat) ? [g.pos[seat]].concat(near(g, seat)).filter((c) => g.cells[c].st === 'flood') : [];
+    return acting(g, seat) || freely(g, seat) ? [g.pos[seat]].concat(near(g, seat)).filter((c) => g.cells[c].st === 'flood') : [];
   }
   function guides(g, seat, who) {
     if (!acting(g, seat) || g.roles[seat] !== 'navigator' || who === seat || g.pos[who] === undefined) return [];
@@ -128,16 +130,18 @@
   // ---- doing them --------------------------------------------------------------------------
   function toss(g, seat, kind) { g.hands[seat].splice(g.hands[seat].indexOf(kind), 1); g.used.push(kind); }
   // an action is done: after the last one it's time to draw
-  function spend(g, ev) {
+  function spend(g, ev, more = false) {
     g.left--;
+    g.more = more;
     return settle(g, ev);
   }
   function settle(g, ev) {
-    if (!g.over && g.phase === 'act' && g.left <= 0 && !waiting(g)) { g.phase = 'draw'; g.draws = DRAWS; ev.push({ k: 'phase', phase: 'draw', seat: g.turn }); }
+    if (g.more && !waiting(g) && !shores(g, g.turn).length) g.more = false;
+    if (!g.over && g.phase === 'act' && g.left <= 0 && !g.more && !waiting(g)) { g.phase = 'draw'; g.draws = DRAWS; ev.push({ k: 'phase', phase: 'draw', seat: g.turn }); }
     if (!g.over && g.phase === 'draw' && g.draws <= 0 && !waiting(g)) { g.phase = 'flood'; g.floods = GAUGE[g.level]; ev.push({ k: 'phase', phase: 'flood', seat: g.turn, n: g.floods }); }
     if (!g.over && g.phase === 'flood' && g.floods <= 0 && !waiting(g)) {
       g.turn = (g.turn + 1) % g.players;
-      Object.assign(g, { phase: 'act', left: ACTIONS, flew: false });
+      Object.assign(g, { phase: 'act', left: ACTIONS, flew: false, more: false });
       ev.push({ k: 'turn', seat: g.turn });
     }
     return ev;
@@ -156,9 +160,13 @@
   }
   function shore(g, seat, cells) {
     const can = shores(g, seat), list = [...new Set(cells)];
-    if (!list.length || list.length > (g.roles[seat] === 'engineer' ? 2 : 1) || !list.every((c) => can.includes(c))) return null;
+    if (!list.length || list.length > (g.roles[seat] === 'engineer' && !g.more ? 2 : 1) || !list.every((c) => can.includes(c))) return null;
     for (const c of list) g.cells[c].st = 'dry';
-    return spend(g, list.map((cell) => ({ k: 'shore', seat, cell })));
+    const ev = list.map((cell) => ({ k: 'shore', seat, cell }));
+    if (g.more) { g.more = false; return settle(g, ev); }
+    spend(g, ev, g.roles[seat] === 'engineer' && list.length === 1);
+    if (g.more) ev[0].more = true;
+    return ev;
   }
   function give(g, seat, to, kind) {
     if (!KINDS.includes(kind) || !g.hands[seat].includes(kind) || !takers(g, seat).includes(to)) return null;
@@ -180,8 +188,9 @@
     return spend(g, [{ k: 'claim', seat, kind, cell: g.pos[seat] }]);
   }
   function stop(g, seat) {
-    if (!acting(g, seat)) return null;
+    if (!acting(g, seat) && !freely(g, seat)) return null;
     g.left = 0;
+    g.more = false;
     return settle(g, []);
   }
 
