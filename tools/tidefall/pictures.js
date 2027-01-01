@@ -8,7 +8,7 @@ const http = require('http');
 const { chromium } = require('playwright');
 const GAMES = path.join(__dirname, '../../web/games'), OUT = path.join(GAMES, 'tidefall/pad/pics');
 const only = process.argv.slice(2);
-const PAGE = `<!DOCTYPE html><style>body{margin:0;background:none}</style><canvas id="c" width="420" height="420"></canvas><script src="/tidefall/js/tiles.js"></script><script src="/tidefall/js/rules.js"></script><script type="module">
+const PAGE = `<!DOCTYPE html><style>body{margin:0;background:none}</style><canvas id="c" width="420" height="420"></canvas><script src="/tidefall/js/tiles.js"></script><script src="/tidefall/js/isles.js"></script><script src="/tidefall/js/rules.js"></script><script type="module">
 import * as THREE from '/settlers/js/vendor/three.module.min.js';
 import * as F from '/tidefall/js/view/figures.js';
 const R = window.RULES, SHOTS = { lift: [F.helicopter, 38, 14], wall: [F.seawall, -24, 16], tide: [F.wave, -14, 8], give: [F.fan, -10, 8], guide: [F.compass, -18, 6] };

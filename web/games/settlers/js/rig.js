@@ -15,7 +15,7 @@
 //                    o (another game's board; Game of Farms uses it): whole(state) -> { dist,
 //                    focus } the view of the whole board, near(state) the closest zoom, pan
 //                    how far the middle may move, clear how low the camera may come,
-//                    slide: the board is never turned by hand, one finger or two slide it
+//                    still: the whole board, always: nothing anybody does moves the view
 // On a TV everyone looks from the same side, so there "down" is always the bottom edge and a
 // turn does the opposite: it leaves the lean alone and turns the board (setTv, turnTo).
 //
@@ -104,7 +104,7 @@
   }
 
   function createRig(o = {}) {
-    const s = { tilted: false, edge: 0, spin: 0, focus: [0, 0], dist: EAGLE_FAR, tilt: TILT, turns: !o.slide, scale: 1, tv: false, base: 0, w: 1600, h: 1000 };
+    const s = { tilted: false, edge: 0, spin: 0, focus: [0, 0], dist: EAGLE_FAR, tilt: TILT, turns: !o.still, scale: 1, tv: false, base: 0, w: 1600, h: 1000 };
     let glide = null; // { from, at, ms }
 
     // how close and how far each view can zoom
@@ -287,7 +287,7 @@
       if (s.turns) orbit(dx, dy, x, y); else pan(x - dx, y - dy, x, y, now);
     }
     function two(x0, y0, x, y, scale, now) {
-      if (s.turns || o.slide) pan(x0, y0, x, y, now);
+      if (s.turns) pan(x0, y0, x, y, now);
       if (scale !== 1) zoom(scale, x, y, now);
     }
 
@@ -320,12 +320,13 @@
       glide = null;
     }
 
-    return {
-      state: s, view, range, setEdge, setTurns, flip, zoom, pan, orbit, drag, two, fit, reset, home, glideFrom, turnTo, setTv, screen, along, show, wide,
+    const no = () => 0, hands = o.still ? { flip: no, zoom: no, pan: no, orbit: no, drag: no, two: no, show: no, wide: no } : { flip, zoom, pan, orbit, drag, two, show, wide };
+    return Object.assign(hands, {
+      state: s, still: !!o.still, view, range, setEdge, setTurns, fit, reset, home, glideFrom, turnTo, setTv, screen, along,
       // the board direction [x, z] toward a screen edge, as the board lies now
       side: (edge) => side(edge, s.spin),
       gliding: (now) => !!glide && now < glide.at + glide.ms,
-    };
+    });
   }
 
   // ---- touches ---------------------------------------------------------------------------
@@ -336,7 +337,8 @@
   const PINCH_MIN = 24;    // px two fingers must spread or close before it's a zoom
 
   // A single tap is only reported once no second one can follow (ask with poll()), so a
-  // double tap on a glowing spot changes the view and never picks the spot.
+  // double tap on a glowing spot changes the view and never picks the spot. deps.single: a
+  // double tap means nothing here, so every tap is reported at once.
   function createGestures(deps) {
     const pts = new Map();
     let multi = false;      // two fingers were down during this gesture
@@ -392,6 +394,7 @@
       if (!pts.size) multi = false;
       const t = deps.now();
       if (wasMulti || p.drag || t - p.t0 > TAP_TIME || Math.hypot(x - p.x0, y - p.y0) > TAP_MOVE) return release();
+      if (deps.single) return [{ t: 'tap', x, y }];
       if (p.second && waiting) { waiting = null; return [{ t: 'doubletap', x, y }]; }
       waiting = { t, x, y };
       return [];

@@ -23,7 +23,6 @@ const flat = (o) => JSON.stringify(o);
 
 test('the places: 24, two per treasure, one helipad, a start for every adventurer, and pictures that exist', () => {
   assert.equal(TILES.length, 24);
-  assert.equal(R.CELLS.length, 24);
   assert.equal(new Set(TILES.map((t) => t.name)).size, 24);
   for (const k of Object.keys(TREASURES)) assert.equal(TILES.filter((t) => t.treasure === k).length, 2, k);
   assert.equal(TILES.filter((t) => t.pad).length, 1);
@@ -48,16 +47,16 @@ test('a new game: six places flooded, two cards each and never a High Tide, ever
 
 test('walking: straight only, diagonally for the Explorer, never onto a sunken tile', () => {
   const g = island(['engineer', 'explorer']);
-  assert.deepEqual(R.moves(g, 0).sort((a, b) => a - b), R.NEXT[9].slice().sort((a, b) => a - b));
-  assert.equal(R.NEXT[9].length, 4);
+  assert.deepEqual(R.moves(g, 0).sort((a, b) => a - b), R.land({}).next[9].slice().sort((a, b) => a - b));
+  assert.equal(R.land({}).next[9].length, 4);
   g.turn = 1;
   assert.equal(R.moves(g, 1).length, 8);
-  g.cells[R.NEXT[9][0]].st = 'gone';
-  g.cells[R.NEXT[9][1]].st = 'flood';
+  g.cells[R.land({}).next[9][0]].st = 'gone';
+  g.cells[R.land({}).next[9][1]].st = 'flood';
   assert.equal(R.moves(g, 1).length, 7);
-  assert.equal(R.move(g, 1, R.NEXT[9][0]), null);
-  assert.equal(R.move(g, 0, R.NEXT[9][1]), null, 'not their turn');
-  assert.ok(R.move(g, 1, R.NEXT[9][1]));
+  assert.equal(R.move(g, 1, R.land({}).next[9][0]), null);
+  assert.equal(R.move(g, 0, R.land({}).next[9][1]), null, 'not their turn');
+  assert.ok(R.move(g, 1, R.land({}).next[9][1]));
   assert.equal(g.left, 2);
 });
 
@@ -65,33 +64,33 @@ test('the Pilot flies once a turn and then walks', () => {
   const g = island(['pilot', 'diver']);
   assert.equal(R.moves(g, 0).length, 23);
   // a step next door doesn't use the flight up
-  assert.equal(R.move(g, 0, R.NEXT[9][0])[0].how, 'walk');
+  assert.equal(R.move(g, 0, R.land({}).next[9][0])[0].how, 'walk');
   assert.equal(R.move(g, 0, 23)[0].how, 'fly');
-  assert.deepEqual(R.moves(g, 0), R.NEXT[23]);
+  assert.deepEqual(R.moves(g, 0), R.land({}).next[23]);
 });
 
 test('the Diver swims through flooded and sunken tiles, and only comes up on a tile', () => {
   const g = island(['diver', 'pilot'], { pos: [2, 9] });
-  assert.deepEqual(R.moves(g, 0).sort((a, b) => a - b), R.NEXT[2].slice().sort((a, b) => a - b));
+  assert.deepEqual(R.moves(g, 0).sort((a, b) => a - b), R.land({}).next[2].slice().sort((a, b) => a - b));
   g.cells[3].st = 'gone';
   g.cells[4].st = 'flood';
   const to = R.moves(g, 0);
   assert.ok(!to.includes(3));
   assert.ok(to.includes(4));
-  for (const c of R.NEXT[3].concat(R.NEXT[4])) if (c !== 2 && c !== 3) assert.ok(to.includes(c), String(c));
-  const far = R.NEXT[4].find((c) => c !== 3 && !R.NEXT[2].includes(c));
+  for (const c of R.land({}).next[3].concat(R.land({}).next[4])) if (c !== 2 && c !== 3) assert.ok(to.includes(c), String(c));
+  const far = R.land({}).next[4].find((c) => c !== 3 && !R.land({}).next[2].includes(c));
   assert.equal(R.move(g, 0, far)[0].how, 'dive');
   assert.equal(g.left, 2);
 });
 
 test('shoring up: here or next door, two at once for the Engineer, diagonally for the Explorer', () => {
   const g = island(['engineer', 'explorer']);
-  const [a, b, c] = R.NEXT[9];
+  const [a, b, c] = R.land({}).next[9];
   for (const x of [9, a, b, c]) g.cells[x].st = 'flood';
   assert.equal(R.shore(g, 0, [9, a, b]), null);
   assert.equal(R.shore(g, 0, [9, a]).length, 2);
   assert.equal(g.left, 2);
-  const corner = R.ROUND[9].find((x) => !R.NEXT[9].includes(x));
+  const corner = R.land({}).round[9].find((x) => !R.land({}).next[9].includes(x));
   g.cells[corner].st = 'flood';
   assert.equal(R.shore(g, 0, [corner]), null);
   Object.assign(g, { turn: 1 });
@@ -114,7 +113,7 @@ test('giving a card: same tile, or anywhere for the Messenger, and never a speci
 test('the Navigator guides another player up to two tiles', () => {
   const g = island(['navigator', 'diver'], { pos: [0, 9] });
   const to = R.guides(g, 0, 1);
-  assert.ok(R.NEXT[9].every((c) => to.includes(c)));
+  assert.ok(R.land({}).next[9].every((c) => to.includes(c)));
   assert.ok(to.length > 4 && !to.includes(9));
   assert.deepEqual(R.guides(g, 0, 0), []);
   assert.ok(R.guide(g, 0, 1, to[to.length - 1]));
@@ -138,7 +137,7 @@ test('three actions, two cards, then the sea; then the next player', () => {
   const g = island(['engineer', 'diver']);
   g.deck = ['harp', 'harp', 'harp'];
   assert.equal(R.draw(g, 0), null);
-  assert.ok(R.move(g, 0, R.NEXT[9][0]));
+  assert.ok(R.move(g, 0, R.land({}).next[9][0]));
   assert.ok(R.stop(g, 0));
   assert.equal(g.phase, 'draw');
   assert.equal(R.move(g, 0, 9), null);
@@ -208,17 +207,17 @@ test('a flooded tile sinks for good, and whoever is on it swims', () => {
   assert.ok(!g.sea.concat(g.seaUsed).includes(14));
   assert.deepEqual(g.swim, [0, 1, 2, 3]);
   assert.equal(R.flood(g, 0), null, 'waits for them');
-  assert.deepEqual(R.swims(g, 0), R.NEXT[14]);
-  assert.equal(R.swims(g, 1).length, R.ROUND[14].length);
+  assert.deepEqual(R.swims(g, 0), R.land({}).next[14]);
+  assert.equal(R.swims(g, 1).length, R.land({}).round[14].length);
   assert.equal(R.swims(g, 2).length, 23);
-  for (const s of [0, 1, 2, 3]) assert.ok(R.swim(g, s, R.NEXT[14][0]));
+  for (const s of [0, 1, 2, 3]) assert.ok(R.swim(g, s, R.land({}).next[14][0]));
   assert.ok(R.flood(g, 0));
 });
 
 test('the Diver swims to the closest tile when all around is gone; the others are lost', () => {
   for (const role of ['diver', 'engineer']) {
     const g = island([role, 'pilot'], { phase: 'flood', floods: 2, pos: [14, 0] });
-    for (const c of R.NEXT[14]) if (!TILES[c].pad && !TILES[c].treasure) g.cells[c].st = 'gone'; else { g.cells[c].tile = c; g.cells[c].st = 'gone'; }
+    for (const c of R.land({}).next[14]) if (!TILES[c].pad && !TILES[c].treasure) g.cells[c].st = 'gone'; else { g.cells[c].tile = c; g.cells[c].st = 'gone'; }
     g.cells[14].st = 'flood';
     g.sea = [14];
     R.flood(g, 0);

@@ -298,18 +298,20 @@ test('two fingers moving together only pan; spreading them zooms too; neither en
   clock.t = 1000; assert.deepEqual(g.poll(), []);
 });
 
-test('a board that slides (Tidefall): one finger or two pull it along, and nothing turns it', () => {
-  for (const tilted of [false, true]) {
-    const r = RIG.createRig({ slide: true });
+test('a board that stays put (Tidefall): nothing moves the view but whose turn it is', () => {
+  for (const tv of [false, true]) {
+    const r = RIG.createRig({ still: true });
     r.fit({ w: W, h: H });
-    if (tilted) r.flip(0);
-    const v = r.view(LATER), p = [0.6, 0, 0.4], a = px(v, p);
-    r.drag(40, -25, a[0] + 40, a[1] - 25, LATER);
-    let b = px(r.view(LATER), p);
-    near(b[0], a[0] + 40, 0.01); near(b[1], a[1] - 25, 0.01);
-    r.two(b[0], b[1], b[0] - 30, b[1] + 20, 1, LATER);
-    b = px(r.view(LATER), p);
-    near(b[0], a[0] + 10, 0.01); near(b[1], a[1] - 5, 0.01);
-    near(r.view(LATER).spin, v.spin); near(r.view(LATER).tilt[1], v.tilt[1]);
+    r.setTv(tv, 0); r.reset();
+    const v = r.view(LATER);
+    assert.equal(r.state.tilted, tv);
+    r.drag(40, -25, 300, 300, LATER); r.two(300, 300, 260, 340, 1.8, LATER); r.zoom(2, 300, 300, LATER); r.flip(LATER); r.show([4, 4], LATER); r.wide(true, LATER);
+    assert.deepEqual(r.view(LATER * 2), v);
   }
+});
+
+test('with no double taps, each tap is reported at once', () => {
+  let now = 0;
+  const g = RIG.createGestures({ now: () => now, single: true });
+  for (let i = 0; i < 2; i++) { g.down(1, 50, 50); now += 60; assert.deepEqual(g.up(1, 51, 50), [{ t: 'tap', x: 51, y: 50 }]); now += 60; }
 });

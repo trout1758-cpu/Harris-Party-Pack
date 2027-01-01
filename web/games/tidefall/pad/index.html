@@ -35,6 +35,7 @@
   </form>
   <ol id="wait-seats" class="seats"></ol>
   <div id="wait-levels" class="levels hidden"></div>
+  <button id="wait-isle" class="isle-now hidden" aria-haspopup="dialog"></button>
   <p id="wait-text" class="lead"></p>
   <button id="wait-start" class="big hidden">Start</button>
 </section>
@@ -71,10 +72,10 @@
   <div id="body" class="body">
     <div id="mid" class="mid"></div>
     <div id="foot" class="foot"></div>
-    <!-- when nobody can touch the board: this phone moves the view and the pieces -->
+    <!-- when nobody can touch the board: this phone moves the pieces -->
     <div id="touch" class="touch hidden">
       <div id="touch-head" class="touch-head"></div>
-      <div id="touchpad" class="touchpad" aria-label="Touchpad: slide a finger to move, two fingers to zoom"><span id="touch-art" class="touch-art"></span></div>
+      <div id="touchpad" class="touchpad" aria-label="Touchpad: slide a finger to move"><span id="touch-art" class="touch-art"></span></div>
       <div id="touch-foot" class="touch-foot"></div>
     </div>
   </div>
@@ -82,12 +83,14 @@
 
 <button id="help" class="help" aria-label="How to play" aria-expanded="false">?</button>
 <div id="book" class="tf-book hidden" role="dialog" aria-label="How to play"></div>
+<div id="isles" class="tf-book hidden" role="dialog" aria-label="The island"><div><h2>The island</h2><div id="isle-grid" class="isle-grid"></div><button id="isles-close" class="big quiet">Close</button></div></div>
 <div id="offline" class="offline hidden">Reconnecting…</div>
 <div id="toast" class="toast"></div>
 
 <script src="../../../shared/phone.js"></script>
 <script src="../../../shared/remote.js"></script>
 <script src="../js/tiles.js"></script>
+<script src="../js/isles.js"></script>
 <script src="../js/rules.js"></script>
 <script src="../js/cards.js"></script>
 <script src="../../settlers/js/rig.js"></script>

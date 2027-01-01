@@ -6,7 +6,7 @@
   const $ = (id) => document.getElementById(id);
   const enc = new TextEncoder(), dec = new TextDecoder();
   const { ROLES, LEVELS, LIMIT } = window.RULES, { TILES, TREASURES, KINDS } = window.TILES;
-  const S = { ws: null, joined: false, rejected: false, lastMsg: 0, st: null, watching: false, sheet: null, to: null, who: [], sent: '', looking: false, wasMine: false, hand: null };
+  const S = { ws: null, joined: false, rejected: false, lastMsg: 0, st: null, watching: false, sheet: null, to: null, who: [], sent: '', wasMine: false, hand: null };
 
   // ---- connection ------------------------------------------------------------------
   function connect() {
@@ -84,6 +84,7 @@
       } else show('watch');
       return;
     }
+    $('isles').classList.add('hidden');
     show('game');
     renderGame(st);
   }
@@ -99,6 +100,10 @@
     fill($('wait-seats'), st.players.map((p, i) => `<li><span class="dot" style="background:${p.color}"></span>${esc(p.name)}${i === host ? PHONE.CROWN : ''}${p.cpu ? '<small>CPU</small>' : p.online ? '' : '<small>reconnecting</small>'}</li>`).join(''));
     $('wait-levels').classList.toggle('hidden', !st.leader);
     fill($('wait-levels'), LEVELS.map((l, i) => `<button data-level="${i}" class="${i === st.level ? 'on' : ''}">${l}</button>`).join(''));
+    $('wait-isle').classList.toggle('hidden', !st.leader);
+    fill($('wait-isle'), `${ISLES.svg(st.isle)}${ISLES.list[st.isle].name}`);
+    fill($('isle-grid'), ISLES.list.map((s, i) => `<button data-isle="${i}" class="${i === st.isle ? 'on' : ''}">${ISLES.svg(i)}${s.name}</button>`).join(''));
+    if (!st.leader) $('isles').classList.add('hidden');
     const online = st.players.filter((p) => p.online).length;
     $('wait-text').textContent = PHONE.waitText({ host: st.leader, hostName: st.hostName, online, min: st.min });
     $('wait-start').classList.toggle('hidden', !st.leader);
@@ -113,7 +118,7 @@
     $('me-name').textContent = me.name;
     $('status').textContent = st.over ? '' : mine ? 'Your turn' : `${st.players[st.turn].name}’s turn`;
     if (mine && !S.wasMine) buzz(60);
-    if (mine !== S.wasMine) { S.wasMine = mine; S.sheet = null; S.looking = false; }
+    if (mine !== S.wasMine) { S.wasMine = mine; S.sheet = null; }
     fill($('hand'), KINDS.map((k) => { const n = count(hand, k), got = st.claimed[k] !== null; const can = n && mine && !st.pick && st.can.takers.length; return `<${can ? 'button data-do="give"' : 'div'} class="card tc-${k} ${got ? 'got' : n ? '' : 'none'}" data-kind="${k}" aria-label="${TREASURES[k].name}: ${got ? 'claimed' : n}"><img src="${pic(k)}" alt=""><small>${TREASURES[k].short}</small>${n ? `<span class="num">${n}</span>` : ''}</${can ? 'button' : 'div'}>`; }).join(''));
     const special = ['lift', 'wall'].filter((k) => hand.includes(k)).map((k) => `<button class="good tc-${k}" data-do="card-${k}"><img src="${pic(k)}" alt="">${CARDS.INFO[k].name}${count(hand, k) > 1 ? ` ×${count(hand, k)}` : ''}</button>`).join('');
     const acts = mine && st.step === 'act' ? `<span class="good">Actions <span class="pips" aria-label="${st.left} left">${[0, 1, 2].map((i) => `<i class="${i < st.left ? 'on' : ''}"></i>`).join('')}</span></span>` : '';
@@ -121,11 +126,11 @@
 
     passing(hand);
 
-    const aiming = st.tv && !!st.pick && !st.over, looking = st.tv && mine && S.looking && !st.pick;
-    $('touch').classList.toggle('hidden', !aiming && !looking);
-    $('body').classList.toggle('touching', aiming || looking);
+    const aiming = st.tv && !!st.pick && !st.over;
+    $('touch').classList.toggle('hidden', !aiming);
+    $('body').classList.toggle('touching', aiming);
     touch.aiming = aiming;
-    if (aiming || looking) { drawTouch(st, aiming); return; }
+    if (aiming) { drawTouch(st); return; }
     const [mid, foot] = screen(st, you, hand, mine);
     if ($('mid').kept !== mid) { fill($('mid'), mid); $('mid').scrollTop = 0; }
     fill($('foot'), foot);
@@ -184,8 +189,7 @@
       tile('give', `<img src="pics/give.webp" alt="">`, 'Give', c.takers.length),
       c.claim || st.roles[you] !== 'navigator' ? tile('treasure', `<img src="${pic(c.claim || pick || KINDS.find((k) => st.claimed[k] === null) || 'stone')}" alt="">`, 'Claim', c.claim) : tile('guide', `<img src="pics/guide.webp" alt="">`, 'Guide', c.guide.length),
     ];
-    const look = st.tv ? '<button class="small quiet look-btn" data-do="look">Look around</button>' : '';
-    return [`<div class="tiles">${tiles.join('')}</div>${look}${who(st)}`, `${c.undo ? '<div class="row">' : ''}${back(st)}<button class="big" data-do="stop">End turn</button>${c.undo ? '</div>' : ''}`];
+    return [`<div class="tiles">${tiles.join('')}</div>${who(st)}`, `${c.undo ? '<div class="row">' : ''}${back(st)}<button class="big" data-do="stop">End turn</button>${c.undo ? '</div>' : ''}`];
   }
 
   const back = (st) => (st.can.undo ? '<button class="big quiet" data-do="undo">Undo</button>' : '');
@@ -234,10 +238,8 @@
 
   // ---- steering, when nobody can touch the board -----------------------------------------
   const touch = TOUCH.create({ el: $('touchpad'), piece: $('touch-art'), send });
-  const EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 12s3.600-6.500 10-6.500S22 12 22 12s-3.600 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
-  function drawTouch(st, aiming) {
+  function drawTouch(st) {
     const p = st.pick;
-    if (!aiming) { fill($('touch-head'), nav('Look around')); fill($('touch-art'), EYE); fill($('touch-foot'), ''); return; }
     const art = p.kind === 'shore' || p.kind === 'wall' ? 'wall' : p.kind === 'lift' ? 'lift' : st.roles[p.who[0]];
     fill($('touch-head'), `<h3>${p.kind === 'guide' ? `Guide ${nameOf(p.who[0])}` : PLACING[p.kind][0]}</h3>${p.n ? `<p class="lead2" style="margin:0">${p.tiles.map((t, i) => place(t, p.wet[i])).join(' and ')}</p>` : ''}`);
     fill($('touch-art'), `<span class="art"><img src="${pic(art)}" alt=""></span>`);
@@ -254,6 +256,8 @@
     if (!b || b.disabled) return;
     const d = b.dataset, st = S.st;
     if (d.level !== undefined) { send({ t: 'level', n: +d.level }); return; }
+    if (d.isle !== undefined) { send({ t: 'isle', n: +d.isle }); $('isles').classList.add('hidden'); return; }
+    if (b.id === 'wait-isle' || b.id === 'isles-close') { $('isles').classList.toggle('hidden', b.id !== 'wait-isle'); return; }
     if (d.claim !== undefined) { send({ t: 'claim', seat: +d.claim }); return; }
     if (d.to !== undefined) { S.to = +d.to; render(); return; }
     if (d.give) { tell({ t: 'give', to: S.to, kind: d.give }); S.sheet = null; return; }
@@ -265,8 +269,7 @@
       render(); return;
     }
     switch (d.do) {
-      case 'home': S.looking = false; go(null); return;
-      case 'look': S.looking = true; render(); return;
+      case 'home': go(null); return;
       case 'role': case 'give': case 'guide': go(d.do); return;
       case 'card-wall': go('card-wall'); return;
       case 'card-lift': S.who = [st.you]; go('card-lift'); return;
