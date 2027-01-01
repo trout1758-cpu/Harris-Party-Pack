@@ -96,8 +96,15 @@
     $('you-text').innerHTML = me ? `You're in as <b>${esc(me.name)}</b>` : 'All 4 seats are taken. You can watch.';
     $('rename-form').classList.toggle('hidden', !me);
     if (me && document.activeElement !== $('rename')) $('rename').value = me.name;
+    // who to be: one each, and whoever doesn't pick gets one at random
+    $('wait-roles').classList.toggle('hidden', !me);
+    if (me) {
+      const by = (k) => st.players.find((p) => p.role === k);
+      fill($('wait-roles'), `<div class="roles" role="group" aria-label="Your adventurer">${Object.keys(ROLES).map((k) => { const p = by(k), mine = p === me; return `<button data-role="${k}" aria-pressed="${!!mine}" ${p && !mine ? 'disabled' : ''}><img src="${pic(k)}" alt="">${ROLES[k].name}${p && !mine ? `<small>${esc(p.name)}</small>` : ''}</button>`; }).join('')}</div>
+        <div class="role-now"><p>${me.role ? ROLES[me.role].text : 'Pick who you want to be.'}</p><button data-role="" aria-pressed="${!me.role}">Random</button></div>`);
+    }
     const host = st.players.findIndex((p) => !p.cpu && p.online && p.name === st.hostName);
-    fill($('wait-seats'), st.players.map((p, i) => `<li><span class="dot" style="background:${p.color}"></span>${esc(p.name)}${i === host ? PHONE.CROWN : ''}${p.cpu ? '<small>CPU</small>' : p.online ? '' : '<small>reconnecting</small>'}</li>`).join(''));
+    fill($('wait-seats'), st.players.map((p, i) => `<li><span class="dot" style="background:${p.color}"></span>${esc(p.name)}${i === host ? PHONE.CROWN : ''}${p.cpu ? '<small>CPU</small>' : !p.online ? '<small>reconnecting</small>' : p.role ? `<small>${ROLES[p.role].name}</small>` : ''}</li>`).join(''));
     $('wait-levels').classList.toggle('hidden', !st.leader);
     fill($('wait-levels'), LEVELS.map((l, i) => `<button data-level="${i}" class="${i === st.level ? 'on' : ''}">${l}</button>`).join(''));
     $('wait-isle').classList.toggle('hidden', !st.leader);
@@ -256,6 +263,7 @@
     if (!b || b.disabled) return;
     const d = b.dataset, st = S.st;
     if (d.level !== undefined) { send({ t: 'level', n: +d.level }); return; }
+    if (d.role !== undefined) { buzz(15); send({ t: 'role', role: d.role || null }); return; }
     if (d.isle !== undefined) { send({ t: 'isle', n: +d.isle }); $('isles').classList.add('hidden'); return; }
     if (b.id === 'wait-isle' || b.id === 'isles-close') { $('isles').classList.toggle('hidden', b.id !== 'wait-isle'); return; }
     if (d.claim !== undefined) { send({ t: 'claim', seat: +d.claim }); return; }

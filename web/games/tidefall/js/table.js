@@ -37,8 +37,23 @@
     const seatOf = (p) => T.seats.indexOf(p);
     const host = () => T.seats.filter((p) => !p.cpu && p.online).sort((a, b) => a.joined - b.joined)[0] || null;
     const freeEdge = () => { const n = [0, 1, 2, 3].map((e) => T.seats.filter((p) => p.edge === e).length); return [0, 2, 1, 3].sort((a, b) => n[a] - n[b])[0]; };
-    const color = () => COLORS.find((c) => !T.seats.some((p) => p.color === c));
-    const sit = (p) => { Object.assign(p, { edge: freeEdge(), pos: 0.5, color: color(), joined: ++joined, away: 0 }); T.seats.push(p); return p; };
+    // in the lobby: the color of the adventurer they've picked, or one nobody else has
+    function recolor() {
+      const had = new Set(T.seats.filter((p) => p.role).map((p) => (p.color = R.ROLES[p.role].color)));
+      const rest = T.seats.filter((p) => !p.role);
+      for (const p of rest) if (COLORS.includes(p.color) && !had.has(p.color)) had.add(p.color); else p.color = null;
+      for (const p of rest) if (!p.color) had.add(p.color = COLORS.find((c) => !had.has(c)));
+    }
+    const sit = (p) => { Object.assign(p, { edge: freeEdge(), pos: 0.5, color: null, role: null, joined: ++joined, away: 0 }); T.seats.push(p); recolor(); return p; };
+    // who somebody wants to be, as long as nobody else has picked them (null: anyone)
+    function setRole(p, role) {
+      if (T.phase !== 'lobby' || !T.seats.includes(p)) return false;
+      if (role !== null && (!Object.prototype.hasOwnProperty.call(R.ROLES, role) || T.seats.some((q) => q !== p && q.role === role))) return false;
+      p.role = role;
+      recolor();
+      changed();
+      return true;
+    }
 
     // ---- coming and going -----------------------------------------------------------------------
     function join({ pad, phone, name }) {
@@ -95,7 +110,7 @@
       const p = T.seats[seat];
       if (T.phase !== 'play' || !p || p.cpu) return;
       if (p.pad) T.watchers.push({ id: p.id, phone: p.phone, pad: p.pad, name: p.name, online: true, cpu: false });
-      Object.assign(p, { cpu: true, phone: null, pad: 0, online: true });
+      Object.assign(p, { cpu: true, phone: null, pad: 0, online: true, role: null });
       changed();
     }
     function setOption(k, v) {
@@ -113,7 +128,7 @@
       // round the table, clockwise; somebody at random goes first
       const seed = deps.seed(), order = deps.tv() ? T.seats.slice() : T.seats.slice().sort((a, b) => a.edge - b.edge || a.pos - b.pos), k = seed % order.length;
       T.seats = order.slice(k).concat(order.slice(0, k));
-      T.g = R.newGame({ players: T.seats.length, level: T.opts.level, isle: T.opts.isle, seed });
+      T.g = R.newGame({ players: T.seats.length, level: T.opts.level, isle: T.opts.isle, seed, roles: T.seats.map((p) => p.role) });
       T.phase = 'play';
       dress();
       picks.clear(); past = [];
@@ -130,8 +145,7 @@
       T.g = null;
       picks.clear();
       T.seats = T.seats.filter(online);
-      T.seats.forEach((p) => { p.color = null; });
-      T.seats.forEach((p) => { p.color = color(); });
+      recolor(); // (whoever picked an adventurer keeps them for the next game)
       for (const w of T.watchers.slice()) if (T.seats.length < R.MAX) { T.watchers.splice(T.watchers.indexOf(w), 1); sit(w); }
       changed();
     }
@@ -269,6 +283,7 @@
       const seat = seatOf(p), lead = p === host();
       switch (m.t) {
         case 'name': if (T.phase === 'lobby') { p.name = cleanName(m.name, p.name); changed(); } return;
+        case 'role': if (!setRole(p, m.role === undefined ? null : m.role)) sendTo(p); return;
         case 'start': if (lead) start(); return;
         case 'isle': if (lead) setOption('isle', +m.n); return;
         case 'level': if (lead) setOption('level', +m.n); return;
@@ -304,7 +319,7 @@
       const seat = seatOf(p), h = host(), g = T.g;
       const st = {
         t: 'state', phase: T.phase, you: seat, name: p.name, leader: p === h, hostName: h ? h.name : '', min: R.MIN, max: R.MAX, level: T.opts.level, isle: T.opts.isle, tv: !!deps.tv(),
-        players: T.seats.map((q) => ({ name: q.name, color: q.color, cpu: q.cpu, online: online(q) })),
+        players: T.seats.map((q) => ({ name: q.name, color: q.color, cpu: q.cpu, online: online(q), role: q.role || null })),
       };
       if (!g) return st;
       Object.assign(st, {
@@ -352,7 +367,7 @@
     }
 
     // ---- keeping a game -----------------------------------------------------------------------------
-    const snapshot = () => JSON.stringify({ v: 1, g: T.g, opts: T.opts, seats: T.seats.map((p) => ({ id: p.id, phone: p.phone, name: p.name, cpu: p.cpu, edge: p.edge, pos: p.pos, joined: p.joined })) });
+    const snapshot = () => JSON.stringify({ v: 1, g: T.g, opts: T.opts, seats: T.seats.map((p) => ({ id: p.id, phone: p.phone, name: p.name, cpu: p.cpu, edge: p.edge, pos: p.pos, joined: p.joined, role: p.role })) });
     // (what the roles were called in the first version, for a game saved back then)
     const WAS = { trailblazer: 'explorer', glider: 'pilot', stonemason: 'engineer', falconer: 'messenger', lamplighter: 'navigator' };
     function restore(json) {

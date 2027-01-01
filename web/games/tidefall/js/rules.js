@@ -43,7 +43,8 @@
     return a;
   }
 
-  function newGame({ players, level = 0, isle = 0, seed = 1 }) {
+  // roles: who each seat has picked to be; whoever hasn't gets one at random
+  function newGame({ players, level = 0, isle = 0, seed = 1, roles = [] }) {
     const g = { seed: seed >>> 0, players, level, isle, turn: 0, phase: 'act', left: ACTIONS, flew: false, draws: 0, floods: 0, claimed: { stone: null, harp: null, shell: null, torch: null }, swim: [], over: null };
     const places = shuffle(g, TILES.map((_, i) => i));
     g.cells = places.map((tile) => ({ tile, st: 'dry' }));
@@ -52,7 +53,8 @@
     g.seaUsed = g.sea.splice(-6);
     g.hot = 0; // how many cards on top of the deck are known to be ones that flooded lately
     for (const t of g.seaUsed) g.cells[cellOf(g, t)].st = 'flood';
-    g.roles = shuffle(g, Object.keys(ROLES)).slice(0, players);
+    const spare = shuffle(g, Object.keys(ROLES)).filter((k) => !roles.includes(k));
+    g.roles = Array.from({ length: players }, (_, i) => roles[i] || spare.shift());
     g.pos = g.roles.map((r) => cellOf(g, TILES.findIndex((t) => t.start === r)));
     const all = Object.entries(DECK).flatMap(([k, n]) => Array(n).fill(k));
     const deck = shuffle(g, all.filter((k) => k !== 'tide'));

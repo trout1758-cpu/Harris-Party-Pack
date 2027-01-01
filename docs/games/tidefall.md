@@ -25,6 +25,8 @@ A co-op board game on a sinking island. Everyone plays on the same side: claim t
 | Navigator | Gold Gate | guide another player up to 2 tiles for 1 action |
 | Diver | Iron Gate | swim through flooded and sunken tiles for 1 action |
 
+In the lobby each player can pick their adventurer on their phone, one each. Everybody else, CPUs included, gets one at random, and a pick is kept for the next game.
+
 ## The board and the phone
 
 **The island** in the lobby (or on the first phone) picks one of 24 shapes, all 24 tiles. They are drawn as rows of `#` in `js/isles.js`, which also works out how big each can be and where its treasures stand so that it clears the name tags and the decks on any screen.
