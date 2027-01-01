@@ -41,3 +41,7 @@ body.tv #gauge { width: min(15vw, 22vh); height: min(15vw, 22vh); max-width: 270
 .pack-sheet.isles { width: min(860px, 92vw); max-height: 96vh; overflow-y: auto; text-align: left; }
 .isles h2 { margin: 0 0 12px; }
 .isles .isle-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; }
+/* in the lobby, who somebody has picked to be */
+.seat-tag .head:has(.as) { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; align-items: center; }
+.seat-tag .as { grid-column: 1 / -1; order: 1; display: flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 600; color: var(--pk-dim); }
+.seat-tag .as img { width: 26px; height: 30px; margin: 0 0 0 -5px; object-fit: contain; }

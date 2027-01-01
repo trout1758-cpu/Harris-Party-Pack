@@ -97,6 +97,7 @@ export function createOverlay(hud, on) {
       const head = el('div', 'head');
       head.appendChild(el('span', 'dot'));
       head.appendChild(el('span', 'name', e.name));
+      if (e.as) { const as = el('span', 'as'); as.innerHTML = e.as; head.appendChild(as); } // (who they've picked to be)
       if (e.cpu) head.appendChild(el('span', 'chip', 'CPU'));
       else if (e.auto) head.appendChild(el('span', 'chip', 'CPU playing'));
       else if (!e.online) head.appendChild(el('span', 'chip warn', 'away'));

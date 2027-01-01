@@ -84,3 +84,16 @@ button.card { border: 0; color: inherit; font: inherit; }
 .isle-now svg { width: 52px; }
 #isles h2 { margin-bottom: 20px; }
 .isle-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+/* picking who to be, in the lobby */
+.roles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.roles button, .role-now button { border: 0; border-radius: 14px; background: #0b2131b0; color: var(--ink); font-weight: 700; font-size: 14px; box-shadow: inset 0 0 0 2px #ffffff26; }
+.roles button { position: relative; display: grid; justify-items: center; align-content: start; gap: 2px; padding: 8px 2px 9px; }
+.roles img { height: 62px; max-width: 100%; object-fit: contain; }
+.roles button[aria-pressed="true"], .role-now button[aria-pressed="true"] { background: var(--lamp); color: #2a1a06; box-shadow: none; }
+.roles button:disabled { opacity: 1; color: var(--dim); }
+.roles button:disabled img { opacity: .3; }
+.roles small { position: absolute; top: 28px; left: 4px; right: 4px; padding: 3px 4px; border-radius: 8px; background: #0b2131e0; color: var(--ink); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.role-now { display: flex; align-items: center; gap: 12px; min-height: 58px; margin: 8px 0 12px; }
+.role-now p { flex: 1; margin: 0; font-size: 15px; line-height: 1.3; color: var(--dim); }
+.role-now button { flex: none; padding: 12px 16px; }
+#wait-start { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 2; }

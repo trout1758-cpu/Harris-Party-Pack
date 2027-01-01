@@ -292,3 +292,33 @@ test('steering from a phone knows when a game is on; a CPU never airlifts a pers
   assert.equal(g.pos[me], at);
   assert.equal(g.hands[cpu].length, 2);
 });
+
+test('in the lobby each player can pick who to be; the rest are given out at random', () => {
+  const { T, w } = table();
+  for (const i of [1, 2, 3]) T.join({ pad: i, phone: `p${i}`, name: `P${i}` });
+  T.addCpu();
+  const seat = (i) => T.seats.find((p) => p.phone === `p${i}`), role = (i, r) => { T.message(i, { t: 'role', role: r }); return seat(i).role; };
+  assert.equal(role(1, 'diver'), 'diver');
+  assert.equal(role(2, 'diver'), null, 'taken');
+  assert.equal(w.got[2].players[0].role, 'diver');
+  assert.equal(role(2, 'explorer'), 'explorer');
+  assert.equal(role(2, 'toString'), 'explorer');
+  assert.equal(role(1, 'pilot'), 'pilot');
+  assert.equal(role(3, 'diver'), 'diver', 'free again');
+  assert.equal(role(3, null), null);
+  assert.equal(seat(1).color, R.ROLES.pilot.color);
+  assert.equal(new Set(T.seats.map((p) => p.color)).size, 4);
+  for (let n = 0; n < 2; n++) {
+    T.message(1, { t: 'start' });
+    const at = (i) => T.g.roles[T.seats.indexOf(seat(i))];
+    assert.equal(at(1), 'pilot');
+    assert.equal(at(2), 'explorer');
+    assert.equal(new Set(T.g.roles).size, 4);
+    assert.ok(T.g.roles.every((k) => R.ROLES[k]));
+    T.g.pos.forEach((c, i) => assert.equal(R.TILES ? R.TILES[T.g.cells[c].tile].start : T.g.roles[i], T.g.roles[i]));
+    T.message(1, { t: 'role', role: 'diver' });
+    assert.equal(seat(1).role, 'pilot', 'not during a game');
+    T.toLobby();
+    assert.equal(new Set(T.seats.map((p) => p.color)).size, 4);
+  }
+});

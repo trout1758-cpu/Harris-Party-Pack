@@ -270,7 +270,7 @@ function draw() {
 function drawLobby() {
   showSample();
   glowKey = '';
-  overlay.seats(T.seats.map((p, seat) => ({ seat, name: p.name, color: p.color, edge: p.edge, pos: p.pos, cpu: p.cpu, online: p.cpu || p.online })), { mode: 'lobby', tv });
+  overlay.seats(T.seats.map((p, seat) => ({ seat, name: p.name, color: (p.role && RULES.ROLES[p.role].trim) || p.color, dot: p.color, edge: p.edge, pos: p.pos, cpu: p.cpu, online: p.cpu || p.online, as: p.role ? `<img src="${CARDS.pic(p.role)}" alt="">${RULES.ROLES[p.role].name}` : '' })), { mode: 'lobby', tv });
   $('count').textContent = `${T.seats.length} / ${RULES.MAX}`;
   $('start').disabled = !T.canStart();
   $('add-cpu').disabled = T.seats.length >= RULES.MAX;
