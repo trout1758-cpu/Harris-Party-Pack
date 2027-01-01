@@ -231,16 +231,21 @@
   }
 
   // ---- the lobby's options, from the TV or the host's phone -------------------------------
+  let before = ['melody'];
   function setOpt(m) {
     if (S.phase !== 'lobby') return;
     const o = S.opt, was = shift();
     if (m.song && m.song !== o.song && GB_SONGS.some((s) => s.id === m.song)) {
+      const full = song().full;
       o.song = m.song;
       o.bpm = song().bpm;
       o.verses = home().verses;
       o.shift = null;
-      // the same parts as before, where this song has them
-      o.parts = song().parts.map((p) => p.id).filter((id) => o.parts.includes(id));
+      // the same parts as before, where this song has them; a showpiece (full) comes
+      // with everything on, and the next song goes back to how it was
+      if (!full) before = o.parts;
+      const want = full ? before : o.parts;
+      o.parts = song().parts.map((p) => p.id).filter((id) => song().full || want.includes(id));
       if (!o.parts.length) o.parts = [song().parts[0].id];
     }
     if (m.part) {

@@ -189,6 +189,47 @@
       `C:4 | G:4 | C:4 | C:2 G:2 | C:4 | G:4 | C:4 | G:2 C:2 | G:4 | G:4 | G:4 | C G:3 | C:4 | G:4 | C:4 | G:2 C:2 |`),
   ];
 
+  // ---- Carol of the Bells, the big version ---------------------------------------------
+  // Our own arrangement of Leontovych's tune, in G minor: it starts with one line alone,
+  // adds the others a few bars at a time, and ends with both tunes going at once.
+  const PEAL = (() => {
+    const bars = (b, n = 1) => Array(n).fill(b).join(' | ');
+    const song = (...parts) => parts.join(' | ') + ' |';
+    const cell = 'Bb5 A5:.5 Bb5:.5 G5', low = 'Bb4 A4:.5 Bb4:.5 G4', none = '-:3';
+    const tune2 = 'G6 G6:.5 G6:.5 F6:.5 Eb6:.5 | D6 D6:.5 D6:.5 C6:.5 Bb5:.5 | C6 C6:.5 C6:.5 D6:.5 C6:.5 | G5 G5:.5 G5:.5 G5';
+    const run = 'D5:.5 E5:.5 F#5:.5 G5:.5 A5:.5 Bb5:.5', turn = run + ' | C6 D6:.5 C6:.5 Bb5';
+    // real bell ringers' "changes": six bells ring once a bar each, and neighbors swap
+    // places every bar, so no one's turn comes round faster than the others'
+    const six = ['G6', 'F6', 'Eb6', 'D6', 'C6', 'Bb5'];
+    const row = (order) => [...order].map((n) => six[n - 1] + ':.5').join(' ');
+    const changes = ['123456', '214365', '241635', '426153', '462513', '645231', '654321', '563412'].map(row).join(' | ');
+    const down = row('123456'), up = row('654321');
+    return {
+      //           alone and with a line under it | everyone in | second tune | runs | changes | build | both tunes | last run | ending
+      melody: song(bars(cell, 16), bars(tune2, 2), bars(turn, 4), bars(low, 8), bars(cell, 8), bars(tune2, 2),
+        turn, run, 'C6:.5 D6:.5 Eb6:.5 F6:.5 G6', bars(cell, 4), 'Bb5:3 | A5:3 | Bb5:3 | G5:3 | G6 Eb6 C6 | G5:3'),
+      harmony1: song(bars(none, 4), 'D5:3 | C5:3 | Bb4:3 | - A4:2', bars('D5:2 D5 | C5:2 C5 | Bb4:2 Bb4 | - A4 A4', 2),
+        bars('Eb5:3 | D5:3 | C5:3 | D5:3', 2), bars('C5:3 | Eb5:2 D5', 4), 'D5:3 | -:3 | D5:3 | -:3 | Eb5:3 | -:3 | D5:3 | -:3',
+        'D5:2 D5 | C5:2 C5 | Bb4:2 Bb4 | - A4 D5 | D5:2 D5 | - D5:2 | Eb5:2 Eb5 | - D5:2',
+        bars('Eb5:2 Eb5 | D5:2 D5 | C5:2 C5 | D5:2 D5', 2), bars('C5:3 | Eb5:2 D5', 2),
+        'D5:3 | C5:3 | Bb4:3 | - A4:2 | D5:3 | F#5:3 | G5:3 | D5:3 | -:3 | D5:3'),
+      harmony2: song(bars(none, 8), bars('G4:3 | F5:3 | G4:3 | D5:3', 2),
+        '- C5 C5 | - Bb4 Bb4 | - A4 A4 | - Bb4 Bb4 | - Bb4 Bb4 | - Bb4 Bb4 | - A4 A4 | - Bb4 Bb4', bars('A4:3 | C5:2 Bb4', 4),
+        bars('-:3 | G5:3', 4), 'G4:2 G4 | F5:2 F5 | G4:2 G4 | D5:2 D5 | G4:2 G4 | - G4:2 | G4:2 G4 | - A4:2',
+        'C5:2 C5 | Bb4:2 Bb4 | - A4 A4 | Bb4:2 Bb4', bars('Bb4:2 Bb4', 2), '- A4 A4 | Bb4:2 Bb4', bars('A4:3 | C5:2 Bb4', 2),
+        bars(none, 4), 'Bb4:3 | D5:3 | Eb5:3 | Bb4:3 | -:3 | G4:3'),
+      high: song(bars(none, 8), 'D6:3 | F6:3 | G6:3 | Bb6 A6:2 | D6:2 D6 | F6:2 F6 | G6:2 G6 | Bb6:2 A6',
+        bars(bars(none, 3) + ' | ' + down, 2), bars('D6 D6 D6 | G6:2 G6', 4), changes, bars('D6 C6:.5 D6:.5 Bb5', 4), bars(up, 4),
+        bars(bars(cell, 3) + ' | ' + down, 2), 'F#5:.5 G5:.5 A5:.5 Bb5:.5 C6:.5 D6:.5 | Eb6 F6:.5 Eb6:.5 D6', 'F#5:.5 G5:.5 A5:.5 Bb5:.5 C6:.5 D6:.5 | Eb6:.5 F6:.5 G6:.5 A6:.5 Bb6',
+        bars(none, 2), 'D6:3 | C6:3', bars(none, 4), down, 'D6:3'),
+      bass: song(bars(none, 4), 'G3:3 | F3:3 | Eb3:3 | D3:3', bars('G3:2 G3 | F3:2 F3 | Eb3:2 Eb3 | D3:2 D3', 2),
+        'C3:3 | G2:3 | F3:3 | G2:3 | Eb3:3 | Bb2:3 | F3:3 | G2:3', bars('D3:3 | C3:2 G2', 4), 'G2:3 | -:3 | G2:3 | -:3 | Eb3:3 | -:3 | D3:3 | -:3',
+        'G3:2 G3 | F3:2 F3 | Eb3:2 Eb3 | D3:2 D3 | G3:2 G3 | - F3:2 | Eb3:2 Eb3 | - D3:2',
+        'C3:2 G3 | G2:2 D3 | F3:2 C3 | G2:2 D3 | Eb3:2 Bb2 | Bb2:2 F3 | F3:2 C3 | G2:2 D3', bars('D3:3 | C3:2 G2', 2),
+        'G3:3 | F3:3 | Eb3:3 | D3:3 | G2:3 | D3:3 | Eb3:3 | G2:3 | -:3 | G2:3'),
+    };
+  })();
+
   // ---- from MIDI files the family gave us --------------------------------------------
   // Written at the pitches in the files, so the chimes are the ones in their pipe guide.
   // home: the key they're in, in half steps above C.
@@ -216,6 +257,16 @@
       `A4:3 | A4:3 | Bb4:3 | Bb4:3 | G4:3 | G4:3 | A4:3 | A4:3 | Bb4:3 | D5:3 | E5:3 | A4:3 | G4:3 | Bb4:2 A4 | G4:3 | Bb4:2 A4 |
        A4:3 | Bb4:3 | G4:3 | A4:3 | D5:2 D5 | Bb4:2 Bb4 | G4:2 G4 | A4:2 A4 |`,
     ]),
+    {
+      id: 'peal', title: 'Carol of the Bells: Grand Peal', bpm: 168, meter: 3, home: 10, look: { a: '#c4302b', b: '#ffd34d' }, verses: 1, up: '', pickup: 0, rest: '-', full: true,
+      parts: [
+        { id: 'melody', name: 'Melody', inst: 'chime', verse: PEAL.melody },
+        { id: 'thirds', name: 'Harmony 1', inst: 'chime', verse: PEAL.harmony1 },
+        { id: 'fifths', name: 'Harmony 2', inst: 'chime', verse: PEAL.harmony2 },
+        { id: 'high', name: 'High bells', inst: 'chime', verse: PEAL.high },
+        { id: 'bass', name: 'Bass', inst: 'bass', verse: PEAL.bass },
+      ],
+    },
     // John Baptiste Calkin's tune, 1872
     filed('calkin', 'I Heard the Bells on Christmas Day', 96, 4, 0, { a: '#b8862a', b: '#e6ecff' }, 2, [
       `E5:1.5 Eb5:.5 E5 E5 | F5:1.5 E5:.5 F5 F#5 | G5 C6 B5 A5 | A5:1.5 G5:.5 G5 G5 | G5:1.5 F5:.5 E5 F5 | E5:1.5 D5:.5 C5 D5 | E5 F5 G5 A5 | B4:1.5 D5:.5 C5`,

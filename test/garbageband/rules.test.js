@@ -52,6 +52,14 @@ test('harmonies can join the pickup, and end the last bar their own way', () => 
   assert.equal(at(198), GB.midi('C#5'));
 });
 
+test('the Grand Peal stays on the 28 chimes, and its changes ring every bell once a bar', () => {
+  const s = song('peal');
+  assert.equal(GB.chimeKey(s, all(s)), 0);
+  for (const b of GB.bells(s, all(s), s.bpm, 0, GB.CHIMES)) assert.ok(b.midi >= GB.CHIMES.lo && b.midi <= GB.CHIMES.hi);
+  const high = GB.strikes(s, ['high']);
+  for (let bar = 32; bar < 40; bar++) assert.equal(new Set(high.filter((n) => n.beat >= bar * 3 && n.beat < bar * 3 + 3).map((n) => n.midi)).size, 6, `bar ${bar + 1}`);
+});
+
 test('a pickup comes before the first beat', () => {
   const s = song('santa'), all = GB.strikes(s, ['melody']);
   assert.equal(all[0].beat, -1);
