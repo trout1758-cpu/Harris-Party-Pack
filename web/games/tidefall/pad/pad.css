@@ -79,3 +79,8 @@ body.in-lobby .help { top: calc(22px + env(safe-area-inset-top)); }
 .crossing .tc { --w: 150px; margin: -105px 0 0 -75px; }
 button.card { border: 0; color: inherit; font: inherit; }
 .row [data-do="undo"] { flex: 0 0 34%; }
+.isle-now { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; padding: 8px; margin: 0 0 12px; font-size: 16px; }
+.isle-now.hidden { display: none; }
+.isle-now svg { width: 52px; }
+#isles h2 { margin-bottom: 20px; }
+.isle-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }

@@ -11,7 +11,7 @@ import { createRemote } from '../../settlers/js/view/remote.js';
 import { createIsland } from './view/island.js';
 import { createDecks } from './view/decks.js';
 
-const { TABLE, RULES, PACK, MUSIC, CARDS, EDGES } = window;
+const { TABLE, RULES, ISLES, PACK, MUSIC, CARDS, EDGES } = window;
 const { TREASURES } = window.TILES;
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls = '', html = '') => { const e = document.createElement(tag); if (cls) e.className = cls; e.innerHTML = html; return e; };
@@ -36,7 +36,7 @@ looks();
 world.onFrame((t) => ocean.frame(t, T && T.g ? T.g.level / 12 : 0));
 const island = createIsland(world, { fx, sfx, ocean, fast: FAST });
 const decks = createDecks(world, { sfx, fast: FAST });
-const camera = createCamera(world, { faceAngle(a) { island.faceAngle(a); decks.face(a); glowKey = ''; schedule(); } }, { onTap, rig: window.RIG.createRig({ slide: true }) });
+const camera = createCamera(world, { faceAngle(a) { island.faceAngle(a); decks.face(a); glowKey = ''; schedule(); } }, { onTap, rig: window.RIG.createRig({ still: true }) });
 camera.setScale(1.1); // (room for the name tags above and below)
 world.setScale(1.1);
 
@@ -175,23 +175,26 @@ async function finish(e, after) {
   shown = after;
 }
 
+// the island and the decks, made to fit this screen
+function fitBoard() { decks.place(island.fit({ aspect: innerWidth / innerHeight, height: innerHeight, tv }).raft); glowKey = ''; schedule(); }
+window.addEventListener('resize', fitBoard);
 // a game goes on the table: a new one, or one picked up again
 function begin(g) {
   shown = JSON.parse(JSON.stringify(g));
-  island.build(shown); decks.build(shown);
+  island.build(shown); decks.build(shown); fitBoard();
   camera.setTv(tv);
   camera.reset();
   $('over').classList.add('hidden');
   MUSIC.play(g.level >= 4 ? 'rising' : 'island');
   draw();
 }
-let sample = false; // behind the lobby lies an island, dry
+let sample = -1; // behind the lobby lies the island that's picked
 function showSample() {
-  if (sample) return;
-  sample = true;
-  const g = RULES.newGame({ players: 2, seed: 7 });
+  if (sample === T.opts.isle) return;
+  sample = T.opts.isle;
+  const g = RULES.newGame({ players: 2, seed: 7, isle: sample });
   g.cells.forEach((c, i) => { c.st = [3, 9, 20].includes(i) ? 'flood' : 'dry'; });
-  island.build(g); decks.build(g);
+  island.build(g); decks.build(g); fitBoard();
   camera.reset();
 }
 
@@ -274,8 +277,20 @@ function drawLobby() {
   const people = T.seats.some((p) => !p.cpu && p.online);
   $('start-hint').textContent = !people ? 'Waiting for a phone to join.' : T.seats.length < RULES.MIN ? `You need ${RULES.MIN} to ${RULES.MAX} players. Add a CPU to fill a seat.` : tv ? 'Turns go in the order of the name tags. Drag one to change it.' : 'Drag the name tags to where everyone is sitting, then start.';
   for (const b of document.querySelectorAll('#levels button')) b.classList.toggle('on', +b.dataset.level === T.opts.level);
+  $('isle').innerHTML = `${ISLES.svg(T.opts.isle)}${ISLES.list[T.opts.isle].name}`;
+  for (const b of $('isle-grid').children) b.classList.toggle('on', +b.dataset.isle === T.opts.isle);
 }
 RULES.LEVELS.forEach((name, i) => { const b = el('button', '', name); b.dataset.level = i; b.onclick = () => T.setOption('level', i); $('levels').appendChild(b); });
+// the island's shape: a page of little drawings, closed by picking one, Close or Back
+const islesOpen = () => !$('isles').classList.contains('hidden');
+function showIsles(on) {
+  $('isles').classList.toggle('hidden', !on);
+  (on ? $('isle-grid').children[T.opts.isle] : $('isle')).focus({ preventScroll: true });
+}
+ISLES.list.forEach((s, i) => { const b = el('button', '', `${ISLES.svg(i)}${s.name}`); b.dataset.isle = i; b.onclick = () => { T.setOption('isle', i); showIsles(false); }; $('isle-grid').appendChild(b); });
+$('isle').onclick = () => showIsles(true);
+$('isles-close').onclick = () => showIsles(false);
+$('isles').onclick = (e) => { if (e.target === $('isles')) showIsles(false); };
 $('rules').content.getElementById('rules-roles').innerHTML = Object.values(RULES.ROLES).map((r) => `<li><b>${r.name}:</b> ${r.text}</li>`).join('');
 $('add-cpu').onclick = () => T.addCpu();
 $('start').onclick = () => T.start();
@@ -290,7 +305,7 @@ function onTap(x, y) {
 // ---- the end, Back, and picking a game up again --------------------------------------------------
 function endGame(again) {
   game++;
-  shown = null; sample = false; gaugeKey = '';
+  shown = null; sample = -1; gaugeKey = '';
   $('over').classList.add('hidden');
   T.toLobby();
   MUSIC.play('lobby');
@@ -299,6 +314,8 @@ function endGame(again) {
 T.onLeave = endGame; // (Play again and Back to lobby on the host's phone)
 PACK.endButtons($('over-buttons'), { again: () => endGame(true), lobby: () => endGame(false) });
 PACK.gameBack({ where: () => (T.phase === 'lobby' ? 'lobby' : T.phase === 'over' ? 'end' : 'game'), end: () => endGame(false) });
+const back = PACK.onBack;
+PACK.onBack = () => { if (islesOpen()) { showIsles(false); return true; } return back(); };
 
 function save() {
   if (asking) return;
@@ -380,7 +397,7 @@ function setTv(on) {
   remote.on = tv;
   camera.setTv(tv);
   camera.reset();
-  glowKey = '';
+  fitBoard();
   T.refresh();
 }
 setTv(tv);

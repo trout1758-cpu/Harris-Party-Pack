@@ -10,12 +10,13 @@
   const W = { lose: 100, first: 12, other: 0.58, on: 2, near: 1.6, far: 0.84, claim: 42, full: 40.5, walk: 1.6, card: 4.66, pow: 1.6, close: 0.46, apart: 0.12, home: 2, lift: 5.1, wall: 3 };
   const FAR = 9;
 
-  // steps between cells over tiles that are still there (Infinity never; FAR when there's no way)
+  // steps between cells over tiles that are still there (FAR or more when there's no way)
   function steps(g, from) {
-    const d = Array(R.CELLS.length).fill(FAR), line = [from];
+    const d = Array(g.cells.length).fill(-1), line = [from], { next } = R.land(g);
     d[from] = 0;
-    for (let i = 0; i < line.length; i++) for (const n of R.NEXT[line[i]]) if (d[n] === FAR && R.stands(g, n)) { d[n] = d[line[i]] + 1; line.push(n); }
-    return d;
+    for (let i = 0; i < line.length; i++) for (const n of next[line[i]]) if (d[n] < 0 && R.stands(g, n)) { d[n] = d[line[i]] + 1; line.push(n); }
+    const none = Math.max(FAR, d[line[line.length - 1]] + 2);
+    return d.map((n) => (n < 0 ? none : n));
   }
 
   // how likely a flooded tile is to sink before the team gets round to it
@@ -85,10 +86,10 @@
     for (const c of R.moves(g, seat)) out.push(['move', c]);
     for (const w of R.takers(g, seat)) for (const k of KINDS) if (g.claimed[k] === null && g.hands[seat].includes(k) && g.hands[w].length < R.LIMIT) out.push(['give', w, k]);
     if (g.roles[seat] === 'navigator') {
-      const pad = R.padCell(g), done = !R.treasuresLeft(g).length;
+      const at = R.land(g).cells, pad = R.padCell(g), done = !R.treasuresLeft(g).length;
       for (let w = 0; w < g.players; w++) for (const c of R.guides(g, seat, w)) {
         const k = R.place(g, c).treasure;
-        if (done ? c === pad || R.CELLS[c].reduce((n, x, i) => n + Math.abs(x - R.CELLS[pad][i]), 0) <= 2 : g.pos.includes(c) || (k && g.claimed[k] === null && R.count(g.hands[w], k) >= SET - 1)) out.push(['guide', w, c]);
+        if (done ? c === pad || at[c].reduce((n, x, i) => n + Math.abs(x - at[pad][i]), 0) <= 2 : g.pos.includes(c) || (k && g.claimed[k] === null && R.count(g.hands[w], k) >= SET - 1)) out.push(['guide', w, c]);
       }
     }
     return out;

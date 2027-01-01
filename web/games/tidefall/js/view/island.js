@@ -12,14 +12,17 @@ import { picture } from './faces.js';
 import { pawn, treasure, helicopter, ready as treasuresIn } from './figures.js';
 
 const R = window.RULES;
-export const PITCH = 1.44, SLAB = 1.31, THICK = 0.2;
+const { PITCH } = R.ISLES;
+export const SLAB = 1.31, THICK = 0.2;
 const DRY = 0.1, WET = -0.045;               // where the middle of a tile lies, dry and flooded
 const TOP = { dry: DRY + THICK / 2, flood: WET + THICK / 2 };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const ease = (a) => a * a * (3 - 2 * a);
-export const cellPos = (cell) => { const [x, y] = R.CELLS[cell]; return V((x - 2.5) * PITCH, 0, (y - 2.5) * PITCH); };
+let land = R.land({}); // the shape it has now
+// where a cell is on the island itself; the whole of it is made k times as big to fit the screen
+const cellPos = (cell) => { const [x, y] = land.cells[cell]; return V((x - (land.w - 1) / 2) * PITCH, 0, (y - (land.h - 1) / 2) * PITCH); };
 // how far a spot in the sea is from a tile, for the waves (ocean.js)
-export function offSquare(x, z) {
+function offSquare(x, z) {
   const r = 0.16, h = SLAB / 2 - r + 0.03, a = Math.abs(x) - h, b = Math.abs(z) - h;
   return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - r;
 }
@@ -49,6 +52,8 @@ function soak(m, water) {
 export function createIsland(world, { fx, sfx, ocean, fast = 1 }) {
   const root = new THREE.Group();
   world.scene.add(root);
+  let k = 1, view = {}, stands = null, isle = 0;
+  const puff = (p, o) => fx.puff(p.multiplyScalar(k), o);
   const bevel = 0.025;
   const slab = new THREE.ExtrudeGeometry(plate(SLAB / 2 - bevel, 0.13), { depth: THICK - bevel * 2, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 3, curveSegments: 8 }).translate(0, 0, -(THICK - bevel * 2) / 2).rotateX(-Math.PI / 2);
   const top = new THREE.ShapeGeometry(plate(SLAB / 2 - 0.02, 0.13), 8);
@@ -98,9 +103,20 @@ export function createIsland(world, { fx, sfx, ocean, fast = 1 }) {
   const height = (cell) => tiles[cell].group.position.y + THICK / 2;
   const splash = (cell, n = 12, big = 1) => {
     const c = cellPos(cell);
-    for (let i = 0; i < n; i++) { const a = (i / n) * 6.283, d = SLAB * 0.52; fx.puff(V(c.x + Math.cos(a) * d, 0.02, c.z + Math.sin(a) * d), { color: '#e8f8ff', vx: Math.cos(a) * 0.4 * big, vz: Math.sin(a) * 0.4 * big, vy: 0.5 * big, life: 0.9, from: 0.08, to: 0.26 * big, alpha: 0.75 }); }
+    for (let i = 0; i < n; i++) { const a = (i / n) * 6.283, d = SLAB * 0.52; puff(V(c.x + Math.cos(a) * d, 0.02, c.z + Math.sin(a) * d), { color: '#e8f8ff', vx: Math.cos(a) * 0.4 * big, vz: Math.sin(a) * 0.4 * big, vy: 0.5 * big, life: 0.9, from: 0.08, to: 0.26 * big, alpha: 0.75 }); }
   };
-  function coast() { ocean.setCoast(tiles.map((T, i) => (T.st === 'gone' ? null : [cellPos(i).x, cellPos(i).z])).filter(Boolean), offSquare); }
+  function coast() { ocean.setCoast(tiles.map((T, i) => (T.st === 'gone' ? null : [cellPos(i).x * k, cellPos(i).z * k])).filter(Boolean), (x, z) => offSquare(x / k, z / k) * k); }
+  // the shape's size and where the treasures stand, for this screen ({ aspect, tv })
+  function fit(screen) {
+    Object.assign(view, screen);
+    const f = R.ISLES.fit(isle, view);
+    k = f.k; stands = f.stands;
+    root.scale.setScalar(k);
+    for (const o of root.children) if (o.userData.corner !== undefined && !(relics[o.userData.kind] || {}).busy) { const [x, z] = stands[o.userData.corner]; o.position.x = x * PITCH; o.position.z = z * PITCH; }
+    if (tiles.length) coast();
+    world.wake(0.3);
+    return f;
+  }
 
   function clear() {
     for (const T of tiles) { for (const m of T.own) { if (m.map) m.map.dispose(); m.dispose(); } }
@@ -111,6 +127,8 @@ export function createIsland(world, { fx, sfx, ocean, fast = 1 }) {
   // a game (rules.js), as it stands now
   function build(g) {
     clear();
+    isle = g.isle || 0; land = R.land(g);
+    fit({});
     tiles = g.cells.map((c, i) => {
       const spin = new THREE.Group(), group = new THREE.Group();   // group rises and sinks, spin faces the players
       const base = new THREE.Mesh(slab, rock);
@@ -146,15 +164,17 @@ export function createIsland(world, { fx, sfx, ocean, fast = 1 }) {
       return { o, at: cell, busy: false };
     });
     R.KINDS.forEach((kind, i) => {
-      const [sx, sz] = [[-1, -1], [1, -1], [1, 1], [-1, 1]][i], at = V(sx * PITCH * 2.12, 0, sz * PITCH * 2.12);
+      const at = V(stands[i][0] * PITCH, 0, stands[i][1] * PITCH);
       const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.66, 0.42, 9), new THREE.MeshStandardMaterial({ color: '#8b8272', roughness: 0.95, flatShading: true }));
       plinth.position.copy(at); plinth.rotation.y = i; plinth.castShadow = plinth.receiveShadow = true;
       const rim = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.03, 8, 40).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: window.TILES.TREASURES[kind].color, roughness: 0.4, metalness: 0.3 }));
       rim.position.set(at.x, 0.215, at.z);
+      plinth.userData.corner = rim.userData.corner = i;
       root.add(plinth, rim);
       if (g.claimed[kind] !== null) return;
       const o = treasure(kind);
       o.position.set(at.x, 0.21, at.z);
+      o.userData.corner = i; o.userData.kind = kind;
       root.add(o);
       relics[kind] = { o, i, turn: yaw, busy: false };
     });
@@ -200,7 +220,7 @@ export function createIsland(world, { fx, sfx, ocean, fast = 1 }) {
     await run(1900, (a) => {
       const k = Math.pow(a, 1.7);
       g.position.y = WET - k * 1.5; g.rotation.x = k * 0.55; g.rotation.z = Math.sin(a * 9) * 0.05 + k * 0.4;
-      if (a * 14 > bubbled) { bubbled++; const c = cellPos(cell); fx.puff(V(c.x + (Math.random() - 0.5), 0, c.z + (Math.random() - 0.5)), { color: '#e8f8ff', vy: 0.25, life: 1, from: 0.05, to: 0.22, alpha: 0.7 }); }
+      if (a * 14 > bubbled) { bubbled++; const c = cellPos(cell); puff(V(c.x + (Math.random() - 0.5), 0, c.z + (Math.random() - 0.5)), { color: '#e8f8ff', vy: 0.25, life: 1, from: 0.05, to: 0.22, alpha: 0.7 }); }
       for (const p of pawns) if (p.at === cell && !p.busy) p.o.position.y = Math.max(-0.22, g.position.y + THICK / 2);
     });
     T.st = 'gone'; T.spin.visible = false;
@@ -225,7 +245,7 @@ export function createIsland(world, { fx, sfx, ocean, fast = 1 }) {
       sfx.play('ship');
       let last = 0;
       await go(800 + d * 260, (a, k) => {
-        if (a - last > 0.07) { last = a; fx.puff(V(p.o.position.x, 0, p.o.position.z), { color: '#e8f8ff', vy: 0.12, life: 0.8, from: 0.06, to: 0.24, alpha: 0.6 }); }
+        if (a - last > 0.07) { last = a; puff(V(p.o.position.x, 0, p.o.position.z), { color: '#e8f8ff', vy: 0.12, life: 0.8, from: 0.06, to: 0.24, alpha: 0.6 }); }
         return a < 0.12 || a > 0.88 ? from.y + (to.y - from.y) * k + Math.sin(Math.min(a, 1 - a) / 0.12 * Math.PI) * 0.25 : -0.38;
       });
     } else {
@@ -242,7 +262,7 @@ export function createIsland(world, { fx, sfx, ocean, fast = 1 }) {
     const a0 = cellPos(pawns[seats[0]].at), b0 = away ? V(a0.x + 3, 9, a0.z - 9) : cellPos(cell), sky = V(a0.x - 7, 5, a0.z - 5);
     copter = helicopter(); root.add(copter); copter.scale.setScalar(1.25);
     sfx.play('whoosh');
-    const gust = (p) => { for (let i = 0; i < 2; i++) { const a = Math.random() * 6.28; fx.puff(V(p.x + Math.cos(a) * 0.5, 0.05, p.z + Math.sin(a) * 0.5), { color: '#e8f8ff', vx: Math.cos(a) * 0.9, vz: Math.sin(a) * 0.9, vy: 0.05, life: 0.6, from: 0.05, to: 0.2, alpha: 0.35 }); } };
+    const gust = (p) => { for (let i = 0; i < 2; i++) { const a = Math.random() * 6.28; puff(V(p.x + Math.cos(a) * 0.5, 0.05, p.z + Math.sin(a) * 0.5), { color: '#e8f8ff', vx: Math.cos(a) * 0.9, vz: Math.sin(a) * 0.9, vy: 0.05, life: 0.6, from: 0.05, to: 0.2, alpha: 0.35 }); } };
     const fly = (from, to, ms, high, carry) => run(ms, (t) => {
       const k = ease(t), p = from.clone().lerp(to, k);
       p.y += Math.sin(t * Math.PI) * high;
@@ -276,7 +296,7 @@ export function createIsland(world, { fx, sfx, ocean, fast = 1 }) {
     await run(1500, (a) => {
       const k = ease(a);
       r.o.position.lerpVectors(from, mid, k); r.o.position.y += Math.sin(a * Math.PI) * 0.5; r.o.rotation.y = y0 + k * Math.PI * 2; r.o.scale.setScalar(1 + k * 0.9);
-      fx.puff(r.o.position.clone().add(V((Math.random() - 0.5) * 0.8, Math.random() * 0.8, (Math.random() - 0.5) * 0.8)), { color, life: 0.9, from: 0.03, to: 0.1, vy: 0.1, alpha: 0.8 });
+      puff(r.o.position.clone().add(V((Math.random() - 0.5) * 0.8, Math.random() * 0.8, (Math.random() - 0.5) * 0.8)), { color, life: 0.9, from: 0.03, to: 0.1, vy: 0.1, alpha: 0.8 });
     });
     await run(1300, (a) => { r.o.rotation.y = y0 + a * Math.PI * 2; });
     await run(750, (a) => { const k = a * a; r.o.position.lerpVectors(mid, V(to[0] * 7, 1, to[1] * 7), k); r.o.scale.setScalar(1.9 - k * 1.5); });
@@ -343,9 +363,10 @@ export function createIsland(world, { fx, sfx, ocean, fast = 1 }) {
     ray.setFromCamera(new THREE.Vector2(((px - r.left) / r.width) * 2 - 1, 1 - ((py - r.top) / r.height) * 2), world.camera);
     const none = { cell: -1, badge: false, who: -1 };
     if (!ray.ray.intersectPlane(sea, hit)) return none;
-    const who = pawns.findIndex((p) => p.at >= 0 && ray.ray.distanceToPoint(p.o.position.clone().setY(p.o.position.y + 0.24)) < 0.27);
+    hit.divideScalar(k);
+    const who = pawns.findIndex((p) => p.at >= 0 && ray.ray.distanceToPoint(p.o.position.clone().setY(p.o.position.y + 0.24).multiplyScalar(k)) < 0.27 * k);
     for (const [cell, at] of badges) if (Math.hypot(at.x - hit.x, at.z - hit.z) < 0.36) return { cell, badge: true, who: -1 };
-    return { badge: false, who, cell: R.CELLS.findIndex((_, i) => { const c = cellPos(i); return Math.abs(c.x - hit.x) < PITCH / 2 && Math.abs(c.z - hit.z) < PITCH / 2; }) };
+    return { badge: false, who, cell: land.cells.findIndex((_, i) => { const c = cellPos(i); return Math.abs(c.x - hit.x) < PITCH / 2 && Math.abs(c.z - hit.z) < PITCH / 2; }) };
   }
 
   // the board exactly as a game says, for anything an animation was cut short on
@@ -355,5 +376,5 @@ export function createIsland(world, { fx, sfx, ocean, fast = 1 }) {
     seatPawns(true);
   }
 
-  return { build, sync, flood, shore, sink, walk, lift, claim, drown, glow, ghosts, faceAngle, pick, hexPos: cellPos, get ready() { return tiles.length > 0; } };
+  return { build, sync, flood, shore, sink, walk, lift, claim, drown, glow, ghosts, faceAngle, pick, fit, hexPos: (cell) => cellPos(cell).multiplyScalar(k), get ready() { return tiles.length > 0; } };
 }

@@ -1,6 +1,6 @@
 // Tidefall — the rules, with no page code, so they can be tested and played by CPUs.
 //
-// The island is 24 cells: a 4 by 4 square with two more against the middle of each side. Each
+// The island is 24 cells in one of the shapes in isles.js. Each
 // cell holds one of the 24 places (tiles.js), dry, flooded, or gone.
 //
 // Every action is a function (g, seat, ...) that returns the list of events it caused, or null
@@ -13,14 +13,8 @@
   'use strict';
   const { TILES, KINDS } = root.TILES || require('./tiles.js');
 
-  // [column, row] of each cell, both 0 to 5
-  const CELLS = [];
-  for (let y = 0; y < 6; y++) for (let x = 0; x < 6; x++) if (Math.abs(x - 2.5) + Math.abs(y - 2.5) <= 3.1) CELLS.push([x, y]);
-  const cellAt = new Map(CELLS.map(([x, y], i) => [`${x},${y}`, i]));
-  const at = (x, y) => (cellAt.has(`${x},${y}`) ? cellAt.get(`${x},${y}`) : -1);
-  const SIDES = [[0, -1], [1, 0], [0, 1], [-1, 0]], CORNERS = [[1, -1], [1, 1], [-1, 1], [-1, -1]];
-  const beside = (ways) => CELLS.map(([x, y]) => ways.map(([dx, dy]) => at(x + dx, y + dy)).filter((c) => c >= 0));
-  const NEXT = beside(SIDES), ROUND = beside(SIDES.concat(CORNERS));
+  const ISLES = root.ISLES || require('./isles.js');
+  const land = (g) => ISLES.list[g.isle || 0]; // the island's shape: where its cells are and which touch
 
   // color: the pawn; trim: outlines in its place where the color itself wouldn't show;
   // ring: a line round its foot, so that black shows on dark tiles and white on pale ones
@@ -49,8 +43,8 @@
     return a;
   }
 
-  function newGame({ players, level = 0, seed = 1 }) {
-    const g = { seed: seed >>> 0, players, level, turn: 0, phase: 'act', left: ACTIONS, flew: false, draws: 0, floods: 0, claimed: { stone: null, harp: null, shell: null, torch: null }, swim: [], over: null };
+  function newGame({ players, level = 0, isle = 0, seed = 1 }) {
+    const g = { seed: seed >>> 0, players, level, isle, turn: 0, phase: 'act', left: ACTIONS, flew: false, draws: 0, floods: 0, claimed: { stone: null, harp: null, shell: null, torch: null }, swim: [], over: null };
     const places = shuffle(g, TILES.map((_, i) => i));
     g.cells = places.map((tile) => ({ tile, st: 'dry' }));
     // the first six places flood
@@ -80,13 +74,13 @@
   const acting = (g, seat) => !g.over && g.turn === seat && g.phase === 'act' && g.left > 0 && !waiting(g);
 
   // ---- where things can go ---------------------------------------------------------------------
-  const near = (g, seat) => (g.roles[seat] === 'explorer' ? ROUND : NEXT)[g.pos[seat]];
+  const near = (g, seat) => (g.roles[seat] === 'explorer' ? land(g).round : land(g).next)[g.pos[seat]];
   // the tiles a diver can come up on, through water; steps: how many cells away each is
   function dive(g, from) {
     const seen = new Map([[from, 0]]), out = new Map(), line = [from];
     while (line.length) {
       const c = line.shift();
-      for (const n of NEXT[c]) {
+      for (const n of land(g).next[c]) {
         if (seen.has(n)) continue;
         seen.set(n, seen.get(c) + 1);
         if (stands(g, n)) out.set(n, seen.get(n));
@@ -106,8 +100,8 @@
   }
   function guides(g, seat, who) {
     if (!acting(g, seat) || g.roles[seat] !== 'navigator' || who === seat || g.pos[who] === undefined) return [];
-    const from = g.pos[who], one = NEXT[from].filter((c) => stands(g, c)), out = new Set(one);
-    for (const c of one) for (const n of NEXT[c]) if (stands(g, n) && n !== from) out.add(n);
+    const from = g.pos[who], one = land(g).next[from].filter((c) => stands(g, c)), out = new Set(one);
+    for (const c of one) for (const n of land(g).next[c]) if (stands(g, n) && n !== from) out.add(n);
     return [...out];
   }
   // from a tile that has just sunk
@@ -153,7 +147,7 @@
 
   function move(g, seat, cell) {
     if (!moves(g, seat).includes(cell)) return null;
-    const from = g.pos[seat], how = walks(g, seat).includes(cell) ? (g.roles[seat] === 'diver' && !NEXT[from].includes(cell) ? 'dive' : 'walk') : 'fly';
+    const from = g.pos[seat], how = walks(g, seat).includes(cell) ? (g.roles[seat] === 'diver' && !land(g).next[from].includes(cell) ? 'dive' : 'walk') : 'fly';
     if (how === 'fly') g.flew = true;
     g.pos[seat] = cell;
     return spend(g, [{ k: 'move', seat, from, to: cell, how }]);
@@ -269,7 +263,7 @@
   }
 
   const RULES = {
-    CELLS, NEXT, ROUND, ROLES, LEVELS, GAUGE, ACTIONS, DRAWS, LIMIT, SET, MIN, MAX, DECK, TILES, KINDS,
+    land, ROLES, LEVELS, GAUGE, ACTIONS, DRAWS, LIMIT, SET, MIN, MAX, DECK, TILES, KINDS, ISLES,
     newGame, cellOf, place, stands, padCell, count, treasuresLeft, full, waiting, acting,
     moves, walks, shores, guides, swims, takers, claimable, lifts, walls, ready, escapes, holds,
     move, shore, give, guide, claim, stop, draw, flood, swim, discard, lift, wall, escape,

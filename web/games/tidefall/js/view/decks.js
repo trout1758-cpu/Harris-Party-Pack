@@ -9,6 +9,7 @@
 //   toss(kinds, from)          cards from a hand straight to the discards
 //   surge()                    High Tide: the flood discards go back on their deck
 //   glow(which)                the deck to tap now, or null
+//   place(x)                   how far to each side they lie
 //   face(angle)                the cards turn to read right for whoever is "down"
 //   pick(x, y)                 the deck under a spot on the screen, or null
 import * as THREE from '../../../settlers/js/vendor/three.module.min.js';
@@ -226,6 +227,8 @@ export function createDecks(world, { sfx, fast = 1 }) {
     if (!root.visible || !ray.ray.intersectPlane(new THREE.Plane(V(0, 1, 0), -DECK_Y), hit)) return null;
     return Object.keys(AT).find((k) => Math.hypot(hit.x - AT[k].x, hit.z - AT[k].z) < 1.4) || null;
   }
+  // how far to each side of the island the rafts lie
+  function place(x) { AT.draw.x = -x; AT.flood.x = x; for (const r of Object.values(rafts)) r.g.position.x = AT[r.which].x; world.wake(0.3); }
   let yaw = 0;
   function face(angle) {
     const q = Math.round(angle / (Math.PI / 2)) * (Math.PI / 2), by = Math.atan2(Math.sin(q - yaw), Math.cos(q - yaw)), from = yaw;
@@ -235,5 +238,5 @@ export function createDecks(world, { sfx, fast = 1 }) {
   }
   // a new game drops whatever was on its way
   function clear() { for (const m of [...moving]) { moving.delete(m); m.step(1); m.done(); } glow(null); }
-  return { build(g) { clear(); sync(g); }, hide() { clear(); root.visible = false; }, sync, turn, play, toss, surge, glow, pick, face, at: AT };
+  return { build(g) { clear(); sync(g); }, hide() { clear(); root.visible = false; }, sync, turn, play, toss, surge, glow, pick, face, place, at: AT };
 }

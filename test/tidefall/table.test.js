@@ -198,7 +198,7 @@ test('on a TV, placing is confirming; the Engineer lays out two first', () => {
   w.tv = true;
   const g = T.g;
   g.roles[0] = 'engineer';
-  const [a, b] = [g.pos[0], R.NEXT[g.pos[0]][0]];
+  const [a, b] = [g.pos[0], R.land(g).next[g.pos[0]][0]];
   g.cells[a].st = g.cells[b].st = 'flood';
   T.message(pad(0), { t: 'pick', kind: 'shore' });
   assert.equal(T.placements()[0].ids.length >= 2, true);
@@ -281,7 +281,7 @@ test('steering from a phone knows when a game is on; a CPU never airlifts a pers
   assert.equal(T.state.seats.length, 2);
   const g = T.g, me = T.seats.findIndex((p) => !p.cpu), cpu = 1 - me, kind = R.KINDS[0];
   g.cells.forEach((c) => { c.st = 'dry'; });
-  const d = (c) => Math.min(...g.cells.map((x, i) => (R.TILES[x.tile].treasure === kind ? Math.abs(R.CELLS[i][0] - R.CELLS[c][0]) + Math.abs(R.CELLS[i][1] - R.CELLS[c][1]) : 99)));
+  const d = (c) => Math.min(...g.cells.map((x, i) => (R.TILES[x.tile].treasure === kind ? Math.abs(R.land(g).cells[i][0] - R.land(g).cells[c][0]) + Math.abs(R.land(g).cells[i][1] - R.land(g).cells[c][1]) : 99)));
   Object.assign(g, { turn: me, phase: 'act', left: 1 });
   g.hands[me] = [kind, kind, kind, kind];
   g.hands[cpu] = ['lift', 'lift'];

@@ -13,3 +13,10 @@
 .mc b { position: absolute; right: -6px; top: -7px; min-width: 17px; height: 17px; border-radius: 9px; background: #fbf1d9; color: #2a2118; font: 800 12px/17px Rubik, sans-serif; text-align: center; }
 /* the black pawn, on dark screens */
 img[src*="diver"] { filter: drop-shadow(0 0 1px #e6eef8) drop-shadow(0 0 5px #a9cbe099); }
+/* the island's shape: the little drawings (js/isles.js) */
+.isle-grid svg rect, .isle-now svg rect { fill: #e2c98f; }
+.isle-grid button, .isle-now { cursor: pointer; border: 0; font: 600 14px/1.15 Rubik, sans-serif; color: inherit; background: #0b2131b0; box-shadow: inset 0 0 0 2px #ffffff26; border-radius: 12px; }
+.isle-grid button { display: grid; justify-items: center; align-content: start; gap: 5px; padding: 8px 4px 9px; }
+.isle-grid svg { width: 76%; display: block; }
+.isle-grid button.on { background: var(--pk-lamp, var(--lamp)); color: #2a1a06; box-shadow: none; }
+.isle-grid button.on svg rect { fill: #5a3d10; }

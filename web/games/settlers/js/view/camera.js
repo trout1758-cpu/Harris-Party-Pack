@@ -59,7 +59,7 @@ export function createCamera(world, island, { onTap, rig = RIG.createRig() }) {
   // Settings > Board rotation
   function setTurns(on) { moved(rig.setTurns(on, performance.now())); }
 
-  const gestures = RIG.createGestures({ now: () => performance.now() });
+  const gestures = RIG.createGestures({ now: () => performance.now(), single: rig.still });
   const el = world.canvas;
   const handle = (actions) => {
     if (held) return;

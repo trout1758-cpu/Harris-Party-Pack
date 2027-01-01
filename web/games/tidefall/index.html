@@ -26,7 +26,7 @@
       <p id="join-warn" class="warn hidden">Phones can't join from this window. Start the pack with <b>start-game</b> so the phone server runs.</p>
     </div>
   </div>
-  <div class="opts"><div class="opt" id="levels"><span>The sea</span></div></div>
+  <div class="opts"><div class="opt" id="levels"><span>The sea</span></div><div class="opt"><span>The island</span><button id="isle" class="isle-now" aria-haspopup="dialog"></button></div></div>
   <div class="go-row">
     <span class="count">Players <b id="count">0 / 4</b></span>
     <button id="add-cpu" class="pack-big quiet">Add CPU</button>
@@ -34,6 +34,8 @@
   </div>
   <p class="hint" id="start-hint"></p>
 </section>
+
+<div id="isles" class="pack-modal hidden" role="dialog" aria-modal="true" aria-label="The island"><div class="pack-sheet isles"><h2>The island</h2><div id="isle-grid" class="isle-grid"></div><div class="pack-row pack-end"><button class="pack-btn" id="isles-close">Close</button></div></div></div>
 
 <section id="resume" class="card small hidden">
   <h2>Pick up where you left off?</h2>
@@ -86,6 +88,7 @@
 <script src="../../shared/music.js"></script>
 <script src="js/songs.js"></script>
 <script src="js/tiles.js"></script>
+<script src="js/isles.js"></script>
 <script src="js/rules.js"></script>
 <script src="js/cpu.js"></script>
 <script src="js/cards.js"></script>

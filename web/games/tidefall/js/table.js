@@ -20,11 +20,11 @@
   const CPU_NAMES = ['Coral', 'Finn', 'Marina', 'Skipper'];
   const AWAY = 12000;   // a phone gone this long has its turn played for it
   const THINK = 900;    // a CPU's pause before each move
-  const OPTIONS = { level: [0, 1, 2, 3] };
+  const OPTIONS = { level: [0, 1, 2, 3], isle: R.ISLES.list.map((_, i) => i) };
   const cleanName = (n, or) => String(n || '').replace(/\s+/g, ' ').trim().slice(0, 16) || or;
 
   function create(deps) {
-    const T = { seats: [], watchers: [], phase: 'lobby', opts: { level: 0 }, g: null };
+    const T = { seats: [], watchers: [], phase: 'lobby', opts: { level: 0, isle: 0 }, g: null };
     const picks = new Map();   // seat -> { kind, who, cells, at }
     let past = [];             // the game before each thing done this turn that can be undone
     let joined = 0, stamp = 0, held = false, thinkAt = 0;
@@ -113,7 +113,7 @@
       // round the table, clockwise; somebody at random goes first
       const seed = deps.seed(), order = deps.tv() ? T.seats.slice() : T.seats.slice().sort((a, b) => a.edge - b.edge || a.pos - b.pos), k = seed % order.length;
       T.seats = order.slice(k).concat(order.slice(0, k));
-      T.g = R.newGame({ players: T.seats.length, level: T.opts.level, seed });
+      T.g = R.newGame({ players: T.seats.length, level: T.opts.level, isle: T.opts.isle, seed });
       T.phase = 'play';
       dress();
       picks.clear(); past = [];
@@ -270,6 +270,7 @@
       switch (m.t) {
         case 'name': if (T.phase === 'lobby') { p.name = cleanName(m.name, p.name); changed(); } return;
         case 'start': if (lead) start(); return;
+        case 'isle': if (lead) setOption('isle', +m.n); return;
         case 'level': if (lead) setOption('level', +m.n); return;
         case 'again': if (lead && T.phase === 'over' && !deps.busy()) leaveGame(true); return;
         case 'lobby': if (lead && T.phase === 'over' && !deps.busy()) leaveGame(false); return;
@@ -302,7 +303,7 @@
     function stateFor(p) {
       const seat = seatOf(p), h = host(), g = T.g;
       const st = {
-        t: 'state', phase: T.phase, you: seat, name: p.name, leader: p === h, hostName: h ? h.name : '', min: R.MIN, max: R.MAX, level: T.opts.level, tv: !!deps.tv(),
+        t: 'state', phase: T.phase, you: seat, name: p.name, leader: p === h, hostName: h ? h.name : '', min: R.MIN, max: R.MAX, level: T.opts.level, isle: T.opts.isle, tv: !!deps.tv(),
         players: T.seats.map((q) => ({ name: q.name, color: q.color, cpu: q.cpu, online: online(q) })),
       };
       if (!g) return st;
