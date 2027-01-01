@@ -192,7 +192,7 @@
     const tile = (id, art, label, on, cls = '') => `<button class="tile ${on ? '' : 'off'}" data-do="${id}" ${on ? '' : 'disabled'}><span class="art">${art}</span><b class="${cls}">${label}</b></button>`;
     const tiles = [
       tile('pick-move', `<img src="${pic(st.roles[you])}" alt="">`, 'Move', c.move),
-      tile('pick-shore', `<img src="${pic('wall')}" alt="">`, 'Shore up', c.shore),
+      tile('pick-shore', `<img src="${pic('wall')}" alt="">`, st.more ? '1 more, free' : 'Shore up', c.shore),
       tile('give', `<img src="pics/give.webp" alt="">`, 'Give', c.takers.length),
       c.claim || st.roles[you] !== 'navigator' ? tile('treasure', `<img src="${pic(c.claim || pick || KINDS.find((k) => st.claimed[k] === null) || 'stone')}" alt="">`, 'Claim', c.claim) : tile('guide', `<img src="pics/guide.webp" alt="">`, 'Guide', c.guide.length),
     ];
@@ -233,7 +233,7 @@
   const QUICK = ['move', 'shore', 'guide']; // done as soon as the tile is tapped
   function placing(st) {
     const p = st.pick, [title, how] = PLACING[p.kind], art = p.kind === 'shore' || p.kind === 'wall' ? 'wall' : p.kind === 'lift' ? 'lift' : st.roles[p.who[0]];
-    const hint = p.most > 1 && p.n < p.most ? `${how} You can shore up 2.` : how;
+    const hint = p.kind === 'shore' && st.more ? `${how} This one is free.` : how;
     return [`<div class="box place"><div class="art"><img src="${pic(art)}" alt=""></div><h3>${p.kind === 'guide' ? `Guide ${nameOf(p.who[0])}` : title}</h3><p class="spot">${p.n ? p.tiles.map((t, i) => place(t, p.wet[i])).join(' and ') : hint}</p></div>`,
       `<div class="row">${p.kind === 'swim' ? '' : '<button class="big quiet" data-do="cancel">Cancel</button>'}${QUICK.includes(p.kind) && !p.n ? '' : `<button class="big" id="p-confirm" data-do="confirm" ${p.n ? '' : 'disabled'}>Confirm</button>`}</div>`];
   }
@@ -248,10 +248,9 @@
   function drawTouch(st) {
     const p = st.pick;
     const art = p.kind === 'shore' || p.kind === 'wall' ? 'wall' : p.kind === 'lift' ? 'lift' : st.roles[p.who[0]];
-    fill($('touch-head'), `<h3>${p.kind === 'guide' ? `Guide ${nameOf(p.who[0])}` : PLACING[p.kind][0]}</h3>${p.n ? `<p class="lead2" style="margin:0">${p.tiles.map((t, i) => place(t, p.wet[i])).join(' and ')}</p>` : ''}`);
+    fill($('touch-head'), `<h3>${p.kind === 'guide' ? `Guide ${nameOf(p.who[0])}` : p.kind === 'shore' && st.more ? '1 more, free' : PLACING[p.kind][0]}</h3>${p.n ? `<p class="lead2" style="margin:0">${p.tiles.map((t, i) => place(t, p.wet[i])).join(' and ')}</p>` : ''}`);
     fill($('touch-art'), `<span class="art"><img src="${pic(art)}" alt=""></span>`);
-    const done = p.most > 1 && p.n ? '<button class="big" data-do="confirm">Shore up</button>' : '';
-    fill($('touch-foot'), `<div class="row">${p.kind === 'swim' ? '' : '<button class="big quiet" data-do="cancel">Cancel</button>'}<button class="big ${done ? 'quiet' : ''}" data-do="place">${p.most > 1 ? (p.n ? 'Choose another' : 'Choose') : 'Place'}</button>${done}</div>`);
+    fill($('touch-foot'), `<div class="row">${p.kind === 'swim' ? '' : '<button class="big quiet" data-do="cancel">Cancel</button>'}<button class="big" data-do="place">Place</button></div>`);
   }
 
   // ---- presses ------------------------------------------------------------------------------

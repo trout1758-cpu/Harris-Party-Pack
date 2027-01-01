@@ -12,7 +12,7 @@ html, body { background: #14506e; }
 /* the tide gauge, in the corner the island leaves free; it turns to whoever's turn it is */
 #gauge { position: fixed; left: 16px; top: 16px; width: min(176px, 14vw); height: min(176px, 14vw); z-index: 11; transition: transform .8s ease; pointer-events: none; }
 #gauge svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 6px 14px #0007); }
-body.tv #gauge { width: min(15vw, 22vh); height: min(15vw, 22vh); max-width: 270px; max-height: 270px; }
+body.tv #gauge { z-index: 1; width: min(15vw, 22vh); height: min(15vw, 22vh); max-width: 270px; max-height: 270px; }
 #gauge.up { animation: surge 1s ease; }
 @keyframes surge { 30% { scale: 1.35; } }
 /* a card passed from one name tag to another */

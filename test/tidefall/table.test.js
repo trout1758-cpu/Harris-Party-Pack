@@ -80,22 +80,36 @@ test('the board is open on your turn: tap a tile to go there, its badge to shore
   assert.equal(T.g.left, 3);
 });
 
-test('the Engineer: two badges for one action, or the same one again for just that tile', () => {
-  const { T, pad } = game();
+test('the Engineer: each tap shores up at once, and the second tile is free', () => {
+  const { T, w, pad } = game();
   T.g.roles = ['engineer', 'navigator'];
   T.g.cells.forEach((c) => { c.st = 'dry'; });
-  const [a, b] = R.moves(T.g, 0);
-  T.g.cells[a].st = T.g.cells[b].st = 'flood';
+  const [a, b] = R.moves(T.g, 0), st = () => [T.g.cells[a].st, T.g.cells[b].st, T.g.left];
+  const wet = (...l) => l.forEach((c) => { T.g.cells[c].st = 'flood'; });
+  wet(a, b);
   T.tap(a, true);
-  assert.equal(T.g.cells[a].st, 'flood');
+  assert.deepEqual(st(), ['dry', 'flood', 2]);
+  assert.ok(w.events.at(-1).more && w.got[pad(0)].more);
   T.tap(b, true);
-  assert.deepEqual([T.g.cells[a].st, T.g.cells[b].st, T.g.left], ['dry', 'dry', 2]);
+  assert.deepEqual(st(), ['dry', 'dry', 2]);
+  assert.ok(!w.got[pad(0)].more);
   T.message(pad(0), { t: 'undo' });
-  T.tap(a, true); T.tap(a, true);
-  assert.deepEqual([T.g.cells[a].st, T.g.cells[b].st, T.g.left], ['dry', 'flood', 2]);
-  // the only one left needs one tap
+  assert.deepEqual(st(), ['dry', 'flood', 2]);
   T.tap(b, true);
-  assert.deepEqual([T.g.cells[b].st, T.g.left], ['dry', 1]);
+  assert.deepEqual(st(), ['dry', 'dry', 2], 'still free after Undo');
+  // with the last action too: the turn waits for the free one, or for End turn
+  for (const end of [false, true]) {
+    Object.assign(T.g, { left: 1, more: false, phase: 'act' }); wet(a, b);
+    T.tap(a, true);
+    assert.deepEqual([T.g.phase, T.g.left, T.open().moves.length], ['act', 0, 0]);
+    if (end) T.message(pad(0), { t: 'stop' }); else T.tap(b);
+    assert.deepEqual([T.g.phase, T.g.cells[b].st], ['draw', end ? 'flood' : 'dry']);
+  }
+  // moving on gives it up, and one alone leaves nothing owing
+  Object.assign(T.g, { left: 3, more: false, phase: 'act' }); wet(a, b);
+  T.tap(a, true); T.tap(a);
+  assert.ok(!T.g.more);
+  assert.equal(T.g.left, 1);
 });
 
 test('the Navigator taps a pawn and then a tile to guide it; the pawn again goes there', () => {
@@ -193,20 +207,19 @@ test('two people can have something laid out at once: a tap goes to whoever it f
   assert.equal(T.picks.get(0).kind, 'move');
 });
 
-test('on a TV, placing is confirming; the Engineer lays out two first', () => {
+test('on a TV, placing is confirming; the Engineer goes straight on to the free tile', () => {
   const { T, w, pad } = game();
   w.tv = true;
   const g = T.g;
   g.roles[0] = 'engineer';
+  g.cells.forEach((c) => { c.st = 'dry'; });
   const [a, b] = [g.pos[0], R.land(g).next[g.pos[0]][0]];
   g.cells[a].st = g.cells[b].st = 'flood';
   T.message(pad(0), { t: 'pick', kind: 'shore' });
-  assert.equal(T.placements()[0].ids.length >= 2, true);
   T.place(0, a);
+  assert.deepEqual([g.cells[a].st, g.left, w.got[pad(0)].pick.kind], ['dry', 2, 'shore']);
   T.place(0, b);
-  assert.equal(g.cells[a].st, 'flood');
-  T.message(pad(0), { t: 'confirm' });
-  assert.deepEqual([g.cells[a].st, g.cells[b].st, g.left], ['dry', 'dry', 2]);
+  assert.deepEqual([g.cells[b].st, g.left, T.picks.size], ['dry', 2, 0]);
   T.message(pad(0), { t: 'pick', kind: 'move' });
   const to = T.options(0)[0];
   T.place(0, to);

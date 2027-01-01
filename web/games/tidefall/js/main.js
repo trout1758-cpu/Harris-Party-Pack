@@ -103,6 +103,7 @@ async function act(e, after) {
     case 'move': shown.swim = shown.swim.filter((s) => s !== e.seat); await island.walk(e.seat, e.to, e.how); return undefined;
     case 'shore':
       if (e.card) { lose(e.seat, 'wall'); await decks.play('wall', handOf(e.seat), rotOf(e.seat)); }
+      if (e.more) overlay.float(e.seat, '1 more tile, free', 'gain');
       return island.shore([e.cell]);
     case 'give': await pass(e); lose(e.seat, e.kind); shown.hands[e.to].push(e.kind); draw(); return wait(200);
     case 'claim': {
